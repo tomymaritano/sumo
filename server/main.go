@@ -1,21 +1,19 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"log"
 	"net"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strings"
-	"sync"
 	"time"
 	_ "time/tzdata"
 )
@@ -71,9 +69,10 @@ type diary struct {
 	PlanStart string    `json:"planStart,omitempty"`
 }
 type server struct {
-	mu        sync.Mutex
-	data      diary
-	path      string
+	store     store
+	auth      *supabaseAuth // nil: local mode with optional APP_TOKEN
+	admin     adminConfig
+	aiLimit   *dailyLimit
 	routine   []day
 	zone      *time.Location
 	client    *http.Client
@@ -97,27 +96,29 @@ type snapshot struct {
 	Checkins     []checkin `json:"checkins"`
 }
 
+// newServer builds a server around a local JSON file store.
 func newServer(path string) (*server, error) {
+	fs, err := newFileStore(path)
+	if err != nil {
+		return nil, err
+	}
+	return newServerWith(fs)
+}
+
+func newServerWith(st store) (*server, error) {
 	zone, err := time.LoadLocation(env("APP_TIMEZONE", "America/Argentina/Buenos_Aires"))
 	if err != nil {
 		return nil, err
 	}
 	s := &server{
-		path: path, zone: zone, client: &http.Client{Timeout: 30 * time.Second},
+		store: st, zone: zone, client: &http.Client{Timeout: 30 * time.Second},
 		openAIKey: os.Getenv("OPENAI_API_KEY"), model: env("OPENAI_MODEL", "gpt-4.1-mini"),
 		offBase:  env("OFF_BASE_URL", "https://world.openfoodfacts.org"),
 		aiBase:   env("OPENAI_BASE_URL", "https://api.openai.com/v1"),
-		offAgent: env("OFF_USER_AGENT", "EntrenamientoPersonal/0.1 (personal fitness diary)"),
+		offAgent: env("OFF_USER_AGENT", "Sumo/0.1 (+https://github.com/tomymaritano/sumo)"),
+		aiLimit:  newDailyLimit(envInt("AI_DAILY_LIMIT", 40)),
 	}
 	if err := json.Unmarshal(routineJSON, &s.routine); err != nil {
-		return nil, err
-	}
-	raw, err := os.ReadFile(path)
-	if err == nil {
-		if err = json.Unmarshal(raw, &s.data); err != nil {
-			return nil, fmt.Errorf("leer historial: %w", err)
-		}
-	} else if !errors.Is(err, os.ErrNotExist) {
 		return nil, err
 	}
 	return s, nil
@@ -160,48 +161,21 @@ func id() string {
 	}
 	return hex.EncodeToString(b[:])
 }
-func (s *server) get() diary {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.data.clone()
+func (s *server) get(ctx context.Context) (diary, error) {
+	return s.store.get(ctx, userFrom(ctx))
 }
-func (s *server) update(fn func(*diary) bool) (bool, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	next := s.data.clone()
-	if !fn(&next) {
-		return false, nil
-	}
-	dir := filepath.Dir(s.path)
-	if err := os.MkdirAll(dir, 0700); err != nil {
-		return false, err
-	}
-	f, err := os.CreateTemp(dir, "diario-*.tmp")
-	if err != nil {
-		return false, err
-	}
-	defer os.Remove(f.Name())
-	err = json.NewEncoder(f).Encode(next)
-	if err == nil {
-		err = f.Sync()
-	}
-	closeErr := f.Close()
-	if err == nil {
-		err = closeErr
-	}
-	if err != nil {
-		return false, err
-	}
-	if err = os.Rename(f.Name(), s.path); err != nil {
-		return false, err
-	}
-	s.data = next
-	return true, nil
+func (s *server) update(ctx context.Context, fn func(*diary) bool) (bool, error) {
+	return s.store.update(ctx, userFrom(ctx), fn)
 }
 func dayString(t time.Time) string { return t.Format(time.DateOnly) }
 func (s *server) state(w http.ResponseWriter, r *http.Request) {
 	now := s.today()
-	data := s.get()
+	data, err := s.get(r.Context())
+	if err != nil {
+		log.Print(err)
+		fail(w, 500, "No se pudo leer tu historial.")
+		return
+	}
 	day := int(now.Weekday())
 	if day == 6 {
 		day = 0
@@ -249,7 +223,7 @@ func (s *server) addMeal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m.ID = id()
-	if _, err := s.update(func(d *diary) bool { d.Meals = append(d.Meals, m); return true }); err != nil {
+	if _, err := s.update(r.Context(), func(d *diary) bool { d.Meals = append(d.Meals, m); return true }); err != nil {
 		log.Print(err)
 		fail(w, 500, "No se pudo guardar la comida.")
 		return
@@ -270,7 +244,7 @@ func (s *server) addSet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	set.ID = id()
-	if _, err := s.update(func(d *diary) bool { d.Sets = append(d.Sets, set); return true }); err != nil {
+	if _, err := s.update(r.Context(), func(d *diary) bool { d.Sets = append(d.Sets, set); return true }); err != nil {
 		log.Print(err)
 		fail(w, 500, "No se pudo guardar la serie.")
 		return
@@ -279,7 +253,7 @@ func (s *server) addSet(w http.ResponseWriter, r *http.Request) {
 }
 func (s *server) remove(w http.ResponseWriter, r *http.Request) {
 	key := r.PathValue("id")
-	found, err := s.update(func(d *diary) bool {
+	found, err := s.update(r.Context(), func(d *diary) bool {
 		if r.PathValue("kind") == "meals" {
 			for i, m := range d.Meals {
 				if m.ID == key {
@@ -330,6 +304,7 @@ func (s *server) routes(token string) http.Handler {
 	mux.HandleFunc("GET /api/products/{barcode}", s.product)
 	mux.HandleFunc("POST /api/scan", s.scan)
 	mux.HandleFunc("POST /api/chat", s.chat)
+	mux.HandleFunc("DELETE /api/account", s.deleteAccount)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if origin := r.Header.Get("Origin"); origin != "" {
 			w.Header().Set("Access-Control-Allow-Origin", "*")
@@ -340,28 +315,82 @@ func (s *server) routes(token string) http.Handler {
 			w.WriteHeader(204)
 			return
 		}
-		if r.URL.Path != "/health" && token != "" && subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) != 1 {
-			fail(w, 401, "Ingresá el código de acceso del servidor.")
+		if r.URL.Path == "/health" {
+			mux.ServeHTTP(w, r)
+			return
+		}
+		r, ok := s.authorize(w, r, token)
+		if !ok {
 			return
 		}
 		mux.ServeHTTP(w, r)
 	})
 }
+
+const bearer = "Bearer "
+
+// authorize checks the request's credentials. With Supabase it attaches the
+// user to the context; otherwise it checks the optional APP_TOKEN.
+func (s *server) authorize(w http.ResponseWriter, r *http.Request, token string) (*http.Request, bool) {
+	header := r.Header.Get("Authorization")
+	if s.auth == nil {
+		if token != "" && subtle.ConstantTimeCompare([]byte(header), []byte(bearer+token)) != 1 {
+			fail(w, 401, "Ingresá el código de acceso del servidor.")
+			return r, false
+		}
+		return r, true
+	}
+	raw, found := strings.CutPrefix(header, bearer)
+	user, err := s.auth.verify(r.Context(), raw)
+	if !found || err != nil {
+		if err != nil && !errors.Is(err, errToken) {
+			log.Printf("auth: %v", err)
+		}
+		fail(w, 401, "Tu sesión venció. Volvé a iniciar sesión.")
+		return r, false
+	}
+	return r.WithContext(withUser(r.Context(), user)), true
+}
+
 func main() {
 	addr := env("APP_ADDR", "127.0.0.1:8080")
 	token := os.Getenv("APP_TOKEN")
+	supabaseURL := os.Getenv("SUPABASE_URL")
 	host, _, err := net.SplitHostPort(addr)
 	if err != nil {
 		log.Fatal(err)
 	}
-	if token == "" && host != "localhost" && (net.ParseIP(host) == nil || !net.ParseIP(host).IsLoopback()) {
-		log.Fatal("Configurá APP_TOKEN para habilitar acceso desde otro dispositivo.")
+	loopback := host == "localhost" || (net.ParseIP(host) != nil && net.ParseIP(host).IsLoopback())
+	if supabaseURL == "" && token == "" && !loopback {
+		log.Fatal("Configurá SUPABASE_URL o APP_TOKEN para habilitar acceso desde otro dispositivo.")
 	}
-	s, err := newServer(env("APP_DB", "data/diario.json"))
+	ctx := context.Background()
+	var st store
+	if url := os.Getenv("DATABASE_URL"); url != "" {
+		if supabaseURL == "" {
+			log.Fatal("DATABASE_URL requiere SUPABASE_URL: sin login todos compartirían un diario.")
+		}
+		pg, err := newPGStore(ctx, url)
+		if err != nil {
+			log.Fatalf("conectar a Postgres: %v", err)
+		}
+		st = pg
+	} else {
+		fs, err := newFileStore(env("APP_DB", "data/diario.json"))
+		if err != nil {
+			log.Fatal(err)
+		}
+		st = fs
+	}
+	s, err := newServerWith(st)
 	if err != nil {
 		log.Fatal(err)
 	}
+	if supabaseURL != "" {
+		s.auth = newSupabaseAuth(supabaseURL, s.client)
+		s.admin = adminConfig{projectURL: supabaseURL, secretKey: os.Getenv("SUPABASE_SECRET_KEY")}
+	}
 	srv := &http.Server{Addr: addr, Handler: s.routes(token), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 45 * time.Second, WriteTimeout: 45 * time.Second, IdleTimeout: 60 * time.Second}
-	log.Printf("Entrenamiento en %s", addr)
+	log.Printf("Sumo en %s", addr)
 	log.Fatal(srv.ListenAndServe())
 }

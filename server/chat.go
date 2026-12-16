@@ -177,9 +177,15 @@ func (s *server) chat(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "Escribí una pregunta de hasta 1500 bytes.")
 		return
 	}
-	c := s.chatStats(s.get())
+	data, err := s.get(r.Context())
+	if err != nil {
+		log.Print(err)
+		fail(w, 500, "No se pudo leer tu historial.")
+		return
+	}
+	c := s.chatStats(data)
 	mode, answer := "local", localAnswer(q.Question, c)
-	if s.openAIKey != "" {
+	if s.openAIKey != "" && s.aiLimit.allow(userFrom(r.Context()), s.today()) {
 		payload, _ := json.Marshal(map[string]any{"question": q.Question, "facts": c, "routine": s.routine})
 		reply, err := s.respond(r.Context(), string(payload), "Sos el asistente de Sumo. Respondé en español rioplatense. Usá exclusivamente las cifras y la rutina del contexto al hablar de su historial. Compará series por ejercicio y lado en días distintos. No inventes progresos si falta información. Aclará si hay comidas con proteína desconocida. Separá los consejos generales de lo registrado. No diagnostiques lesiones ni aconsejes entrenar con dolor. No hagas cambios en los registros. Sé conciso.", nil)
 		if err == nil {

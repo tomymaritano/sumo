@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -58,12 +59,12 @@ func TestPersonalDiary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d := reopened.get()
+	d, _ := reopened.get(context.Background())
 	if len(d.Meals) != 1 || len(d.Sets) != 3 {
 		t.Fatalf("historial incompleto: %+v", d)
 	}
 	call(t, reopened.routes("test"), "DELETE", "/api/meals/"+d.Meals[0].ID, "", 204)
-	if len(reopened.get().Meals) != 0 {
+	if d, _ := reopened.get(context.Background()); len(d.Meals) != 0 {
 		t.Fatal("comida no eliminada")
 	}
 }
@@ -162,7 +163,7 @@ func TestWeeklyCheckins(t *testing.T) {
 		}
 	}
 	call(t, h, "DELETE", "/api/checkins/"+state.Checkins[0].ID, "", 204)
-	if len(s.get().Checkins) != 1 {
+	if d, _ := s.get(context.Background()); len(d.Checkins) != 1 {
 		t.Fatal("registro semanal no eliminado")
 	}
 }
