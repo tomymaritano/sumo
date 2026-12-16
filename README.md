@@ -28,6 +28,22 @@ En otra terminal, desde la raíz del proyecto:
 
 Abrí la URL que indica Expo. La app se conecta a http://127.0.0.1:8080. El servidor crea server/data/diario.json al guardar el primer registro. Respaldá ese archivo para conservar el historial.
 
+Después de cada git pull, volvé a correr npm ci en mobile. La app suma dependencias nativas, como react-native-svg y expo-file-system, y un node_modules viejo rompe el bundle.
+
+## Variables del servidor
+
+| Variable | Por defecto | Uso |
+| --- | --- | --- |
+| APP_ADDR | 127.0.0.1:8080 | Dirección donde escucha Go |
+| APP_TOKEN | (vacío) | Código de acceso. Es obligatorio si APP_ADDR no es local |
+| APP_DB | data/diario.json | Archivo del diario |
+| APP_TIMEZONE | America/Argentina/Buenos_Aires | Zona horaria de los días y semanas |
+| OPENAI_API_KEY | (vacío) | Habilita fotos y chat con IA |
+| OPENAI_MODEL | gpt-4.1-mini | Modelo de OpenAI |
+| OPENAI_BASE_URL | https://api.openai.com/v1 | Endpoint compatible con OpenAI |
+| OFF_BASE_URL | https://world.openfoodfacts.org | API de Open Food Facts |
+| OFF_USER_AGENT | EntrenamientoPersonal/0.1 | User-Agent para Open Food Facts |
+
 ## Probar en el celular
 
 Conectá el celular y la computadora a la misma Wi-Fi privada. Iniciá Go con un código de acceso largo elegido para tu prueba:
@@ -73,6 +89,8 @@ Corré npx expo start --lan desde mobile y escaneá el QR con Expo Go compatible
 | POST | /api/chat | Consultar progreso |
 
 En server, ejecutá go test -race ./... y go vet ./.... Las pruebas de proveedores externos usan respuestas simuladas. En mobile, ejecutá npm run typecheck, npm run lint y npx expo export --platform web.
+
+SonarCloud analiza cada PR con análisis automático. La configuración está en .sonarcloud.properties. mobile/src/data/ queda fuera de la detección de duplicados porque es contenido estático del plan, no lógica.
 
 El diario es de un solo usuario y usa un archivo JSON con escritura atómica. Si no fijaste el inicio del plan, la semana se cuenta desde tu primera serie registrada. Cada semana admite un registro; guardar de nuevo lo reemplaza. Este MVP requiere conexión al servidor para guardar cambios. Las cámaras requieren permisos y, en web fuera de localhost, un origen HTTPS.
 
