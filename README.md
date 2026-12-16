@@ -11,6 +11,14 @@ La app tiene cuatro pestañas:
 - **Progreso**: la mejor serie del press inclinado por semana y el registro semanal de peso, cintura y rodilla. «Tendencias» grafica peso, cintura y press por semana. «Fotos al espejo» guía frente, perfil y espalda con una silueta, una foto por pose y semana, y «Comparar» las pone lado a lado. Las fotos se guardan solo en el teléfono, en la carpeta de documentos de la app, y nunca se suben al servidor. En la web quedan en memoria. «Cuándo ver avances» marca la etapa actual del plan.
 - **Chat**: preguntas sobre tu historial con respuestas en burbujas.
 
+Además:
+
+- **Primer uso**: con cuenta, antes de las pestañas se carga el objetivo (bajar grasa, ganar músculo, ganar fuerza o empezar de cero), el año de nacimiento, el peso y la altura. En modo local es opcional, desde «Tu meta».
+- **Tu meta**: calorías y proteína del día. La meta inicial usa Mifflin-St Jeor con actividad 1,5. Cada semana compara la tendencia del peso semanal con las calorías cargadas y mueve la meta hasta 150 kcal. Necesita al menos dos pesos semanales y 10 días con comidas.
+- **Buscar comida**: platos caseros argentinos con su porción típica (`server/foods.json`). Los valores son aproximados y conviene que los revise una nutricionista antes de publicar.
+- **Rutinas**: cuatro listas por objetivo (`server/templates.json`); crear y editar las propias con ejercicios de las fichas o propios; importar la rutina del profe desde foto, PDF o texto (usa OpenAI y el límite diario de IA). Siempre se revisa antes de guardar. Activar una rutina reinicia el plan de 8 semanas y conserva el historial. Quien ya anotaba series sigue con la rutina de 5 días hasta elegir otra; una cuenta nueva empieza sin rutina.
+- **Fichas con video**: si una ficha de `apps/mobile/src/data/guia.ts` tiene `video` (URL de un MP4 propio o con licencia), se muestra arriba de los pasos.
+
 El contenido de las fichas, la guía de cargas, el objetivo y los avances está en `apps/mobile/src/data/guia.ts`. Las fotos y los mapas musculares del PDF no se incluyen.
 
 ## Arranque en la computadora
@@ -106,6 +114,13 @@ Corré npx expo start --lan desde apps/mobile y escaneá el QR con Expo Go compa
 | GET | /api/products/{barcode} | Buscar código |
 | POST | /api/scan | Analizar una foto en base64. Para platos devuelve además `caloriesMin`, `caloriesMax` y `description` |
 | POST | /api/chat | Consultar progreso |
+| POST | /api/profile | Guardar objetivo y datos; calcula la meta |
+| GET | /api/foods?q= | Buscar platos caseros |
+| GET | /api/exercises | Ejercicios de las fichas y propios |
+| GET, POST | /api/routines | Listar (listas por objetivo, propias y activa) o crear |
+| PUT, DELETE | /api/routines/{id} | Editar o borrar una rutina propia |
+| POST | /api/routines/{id}/activate | Activar una rutina; una lista para usar se copia a Mis rutinas |
+| POST | /api/routines/import | Leer una rutina de foto, PDF o texto (`kind`: image, pdf o text; `data`: base64 o texto) |
 
 En server, ejecutá go test -race ./... y go vet ./.... Las pruebas de proveedores externos usan respuestas simuladas. En la raíz, ejecutá npm run typecheck, npm run lint, npm run format:check, npm test y npm run build. Para el export de la app, corré npx expo export --platform web desde apps/mobile.
 

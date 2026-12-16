@@ -6,7 +6,20 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import {api, Checkin, Day, Meal, message, Series, State} from './api';
+import {
+  api,
+  CatalogExercise,
+  Checkin,
+  Day,
+  Dish,
+  Meal,
+  message,
+  Profile,
+  Routine,
+  Routines,
+  Series,
+  State,
+} from './api';
 import {haptic} from './haptics';
 
 const stateKey = ['state'] as const;
@@ -113,4 +126,97 @@ export function useSaveCheckin() {
 
 export function useRestartPlan() {
   return useDiaryMutation(() => api<unknown>('/plan', 'POST', {}));
+}
+
+// ---------------------------------------------------------------- Metas y rutinas
+
+const routinesKey = ['routines'] as const;
+
+/** After changing the active routine, the state and its days change too. */
+function useInvalidateTraining() {
+  const client = useQueryClient();
+  return () =>
+    Promise.all([
+      client.invalidateQueries({queryKey: stateKey}),
+      client.invalidateQueries({queryKey: routineKey}),
+      client.invalidateQueries({queryKey: routinesKey}),
+    ]);
+}
+
+export type NewProfile = Pick<Profile, 'goal' | 'sex' | 'birthYear' | 'weightKg' | 'heightCm'>;
+
+export function useSaveProfile() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (p: NewProfile) => api<Profile>('/profile', 'POST', p),
+    onSuccess: () => {
+      haptic.success();
+      return client.invalidateQueries({queryKey: stateKey});
+    },
+    onError: () => haptic.error(),
+  });
+}
+
+export function useRoutines() {
+  return useQuery({queryKey: routinesKey, queryFn: () => api<Routines>('/routines')});
+}
+
+export function useExercises() {
+  return useQuery({
+    queryKey: ['exercises'],
+    queryFn: () => api<{catalog: CatalogExercise[]; custom: CatalogExercise[]}>('/exercises'),
+  });
+}
+
+export function useFoods(q: string) {
+  return useQuery({
+    queryKey: ['foods', q],
+    queryFn: () => api<{foods: Dish[]}>('/foods?q=' + encodeURIComponent(q)),
+    staleTime: Infinity,
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useActivateRoutine() {
+  const invalidate = useInvalidateTraining();
+  return useMutation({
+    mutationFn: (id: string) => api<Routine>(`/routines/${id}/activate`, 'POST'),
+    onSuccess: () => {
+      haptic.success();
+      return invalidate();
+    },
+    onError: () => haptic.error(),
+  });
+}
+
+export type RoutineInput = {
+  name: string;
+  goal: Routine['goal'];
+  activate: boolean;
+  source: 'custom' | 'import';
+  days: {label: string; exercises: {id?: string; name: string; target: string; unit: string}[]}[];
+};
+
+export function useSaveRoutine() {
+  const invalidate = useInvalidateTraining();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({id, input}: {id?: string; input: RoutineInput}) =>
+      id ? api<Routine>(`/routines/${id}`, 'PUT', input) : api<Routine>('/routines', 'POST', input),
+    onSuccess: async () => {
+      haptic.success();
+      await client.invalidateQueries({queryKey: ['exercises']});
+      return invalidate();
+    },
+    onError: () => haptic.error(),
+  });
+}
+
+export function useDeleteRoutine() {
+  const invalidate = useInvalidateTraining();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/routines/${id}`, 'DELETE'),
+    onSuccess: () => invalidate(),
+    onError: () => haptic.error(),
+  });
 }

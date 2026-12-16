@@ -1,6 +1,7 @@
 import {View} from 'react-native';
 import {useDiary} from '../../state';
 import {dias, plan} from '../../data/guia';
+import {goalNames} from '@sumo/shared';
 import {Badge, Card, cx, Heading, LinkButton, LinkRow, Page, Row, T} from '../../components/ui';
 
 /** One segment per plan week: done, current or upcoming. */
@@ -29,18 +30,41 @@ export default function Week() {
   const {plan: routine, state} = useDiary();
   const week = Math.min(state?.week ?? 1, plan.weeks);
   const finished = (state?.week ?? 1) > plan.weeks;
+  const rt = state?.routine;
+  const builtin = rt?.source === 'builtin';
+  if (state && !rt)
+    return (
+      <Page>
+        <Heading title="Tu semana" subtitle="Todavía no elegiste una rutina" />
+        <Card tone="dark">
+          <T className="font-display text-[22px] text-warm">Elegí cómo entrenar</T>
+          <T className="text-onForest">
+            Usá una rutina lista según tu objetivo, armá la tuya o importá la de tu profe.
+          </T>
+        </Card>
+        <LinkButton label="Ver rutinas" href="/entrenar/rutinas" />
+      </Page>
+    );
+  const summary = builtin
+    ? plan.minutes
+    : [rt ? goalNames[rt.goal] : null, rt?.minutes ? `unos ${rt.minutes} min por día` : null]
+        .filter(Boolean)
+        .join(' · ');
   return (
     <Page>
-      <Heading title="Tu semana" subtitle={`${plan.name} · Plan de ${plan.weeks} semanas`} />
+      <Heading
+        title="Tu semana"
+        subtitle={`${builtin || !rt ? plan.name : rt.name} · Plan de ${plan.weeks} semanas`}
+      />
       <Card tone="dark">
         <Row className="justify-between">
           <T className="font-display text-[22px] text-warm">
             {finished ? 'Plan completo' : `Semana ${week} de ${plan.weeks}`}
           </T>
-          <Badge label="5 días" />
+          <Badge label={`${routine.length} ${routine.length === 1 ? 'día' : 'días'}`} />
         </Row>
         <WeekBar week={week} finished={finished} />
-        <T className="text-onForest">{plan.minutes}</T>
+        <T className="text-onForest">{summary}</T>
       </Card>
       <View>
         {routine.map((d) => (
@@ -56,14 +80,14 @@ export default function Week() {
                   </T>
                   {d.id === state?.planDay ? <Badge label="Hoy" /> : null}
                 </Row>
-                <T variant="small">{dias[d.id]?.summary ?? d.title}</T>
+                <T variant="small">{(builtin ? dias[d.id]?.summary : undefined) ?? d.title}</T>
               </View>
             </Row>
           </LinkRow>
         ))}
         <Row className="justify-between border-y border-border py-3.5">
           <T variant="title" className="text-base">
-            Sábado y domingo
+            Los otros días
           </T>
           <T variant="small">{plan.weekend}</T>
         </Row>
@@ -72,7 +96,20 @@ export default function Week() {
         <LinkButton label="Ejercicios" href="/entrenar/ejercicios" className="flex-1" />
         <LinkButton label="Cargas" href="/entrenar/cargas" variant="soft" className="flex-1" />
       </Row>
-      <LinkButton label="Ver calendario" href="/entrenar/calendario" variant="outline" />
+      <Row>
+        <LinkButton
+          label="Calendario"
+          href="/entrenar/calendario"
+          variant="outline"
+          className="flex-1"
+        />
+        <LinkButton
+          label="Cambiar rutina"
+          href="/entrenar/rutinas"
+          variant="outline"
+          className="flex-1"
+        />
+      </Row>
     </Page>
   );
 }

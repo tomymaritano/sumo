@@ -14,6 +14,14 @@ export type {
   Checkin,
   State,
   Answer,
+  Goal,
+  Profile,
+  TargetChange,
+  Routine,
+  Routines,
+  CatalogExercise,
+  Dish,
+  ImportedRoutine,
 } from '@sumo/shared';
 
 const base = trimTrailingSlashes(process.env.EXPO_PUBLIC_API_URL || 'http://127.0.0.1:8080');

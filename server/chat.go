@@ -33,6 +33,9 @@ type chatData struct {
 func (s *server) chatStats(d diary) chatData {
 	now := s.today()
 	stats := chatData{Today: dayString(now), Goal: 160}
+	if d.Profile != nil {
+		stats.Goal = d.Profile.Protein
+	}
 	cutoff := dayString(now.AddDate(0, 0, -6))
 	sessions := map[string]bool{}
 	byMovement := map[string]map[string]progressPoint{}
@@ -49,7 +52,7 @@ func (s *server) chatStats(d diary) chatData {
 	}
 	stats.Protein = rounded(stats.Protein)
 	for _, set := range d.Sets {
-		e := s.exercise(set.Day, set.Exercise)
+		e := s.exerciseByID(d, set.Exercise)
 		if e == nil {
 			continue
 		}
@@ -186,7 +189,11 @@ func (s *server) chat(w http.ResponseWriter, r *http.Request) {
 	c := s.chatStats(data)
 	mode, answer := "local", localAnswer(q.Question, c)
 	if s.openAIKey != "" && s.aiLimit.allow(userFrom(r.Context()), s.today()) {
-		payload, _ := json.Marshal(map[string]any{"question": q.Question, "facts": c, "routine": s.routine})
+		var days []day
+		if rt := s.activeRoutine(data); rt != nil {
+			days = rt.Days
+		}
+		payload, _ := json.Marshal(map[string]any{"question": q.Question, "facts": c, "routine": days})
 		reply, err := s.respond(r.Context(), string(payload), "Sos el asistente de Sumo. Respondé en español rioplatense. Usá exclusivamente las cifras y la rutina del contexto al hablar de su historial. Compará series por ejercicio y lado en días distintos. No inventes progresos si falta información. Aclará si hay comidas con proteína desconocida. Separá los consejos generales de lo registrado. No diagnostiques lesiones ni aconsejes entrenar con dolor. No hagas cambios en los registros. Sé conciso.", nil)
 		if err == nil {
 			mode, answer = "ai", reply

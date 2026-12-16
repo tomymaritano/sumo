@@ -74,3 +74,29 @@ export const checkinSchema = z
   });
 export type CheckinForm = z.input<typeof checkinSchema>;
 export type CheckinValues = z.output<typeof checkinSchema>;
+
+export const goals = ['bajar-grasa', 'ganar-musculo', 'ganar-fuerza', 'empezar'] as const;
+export const goalNames: Record<(typeof goals)[number], string> = {
+  'bajar-grasa': 'Bajar grasa',
+  'ganar-musculo': 'Ganar músculo',
+  'ganar-fuerza': 'Ganar fuerza',
+  empezar: 'Empezar de cero',
+};
+
+/** Objetivo y datos para calcular las metas (server/profile.go). */
+export const profileSchema = (year = new Date().getFullYear()) =>
+  z.object({
+    goal: z.enum(goals),
+    sex: z.enum(['f', 'm'], {error: 'Elegí una opción.'}),
+    birthYear: z.preprocess(
+      toNumber,
+      num()
+        .int('Escribí el año con 4 números.')
+        .min(year - 100, 'Revisá el año.')
+        .max(year - 14, 'Sumo es para mayores de 14 años.'),
+    ),
+    weightKg: decimal((n) => n.min(30, 'Entre 30 y 300 kg.').max(300, 'Entre 30 y 300 kg.')),
+    heightCm: decimal((n) => n.min(120, 'Entre 120 y 230 cm.').max(230, 'Entre 120 y 230 cm.')),
+  });
+export type ProfileForm = z.input<ReturnType<typeof profileSchema>>;
+export type ProfileValues = z.output<ReturnType<typeof profileSchema>>;

@@ -36,7 +36,7 @@ func TestPersonalDiary(t *testing.T) {
 	if unauth.Code != 401 {
 		t.Fatal("diario accesible sin código")
 	}
-	if len(s.routine) != 5 || s.exercise(1, "jalon-neutro") == nil || s.exercise(4, "13") == nil {
+	if len(s.routine) != 5 || s.exercise(s.routine, 1, "jalon-neutro") == nil || s.exercise(s.routine, 4, "13") == nil {
 		t.Fatal("plantilla incompleta")
 	}
 	call(t, h, "POST", "/api/sets", `{"day":2,"exercise":"01","load":22,"quantity":8}`, 400)

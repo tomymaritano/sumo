@@ -1,6 +1,7 @@
 // Contenido de la guía «Fuerza y definición» (plan de 8 semanas).
 // Fuente: PDF de la rutina de cinco días. Las fotos y los mapas musculares no se incluyen.
 
+// video: URL de un MP4 propio o con licencia (opcional). Sin video, la ficha muestra solo los pasos.
 export type Ficha = {
   id: string;
   name: string;
@@ -10,6 +11,7 @@ export type Ficha = {
   primary: string;
   secondary: string;
   tip: string;
+  video?: string;
 };
 export type Section = {title: string; body: string};
 

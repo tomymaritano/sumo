@@ -123,18 +123,27 @@ export default function Today() {
         protein={totals.protein}
         goal={goal}
         unknown={meals.filter((m) => m.protein === null).length}
+        calories={totals.calories}
+        calorieGoal={state?.calorieGoal ?? null}
       />
       <ScanCard disabled={!state} onPress={() => open('barcode')} />
       <View className="flex-row gap-2.5">
         <Button
-          label="Registrar comida"
+          label="Buscar comida"
           variant="lime"
-          onPress={() => open('editor')}
+          onPress={() => router.push('/buscar')}
           disabled={!state}
           className="flex-1"
         />
         <Button label="Foto" variant="outline" onPress={() => open('photo')} disabled={!state} />
       </View>
+      <Button
+        label="Cargar a mano"
+        variant="outline"
+        compact
+        onPress={() => open('editor')}
+        disabled={!state}
+      />
       <MealList meals={meals} totals={totals} removing={removeMeal.isPending} onRemove={remove} />
       <FoodDataCredit />
       {removeMeal.error && !panel ? <T variant="error">{message(removeMeal.error)}</T> : null}
@@ -173,7 +182,16 @@ function ProteinSummary({
   protein,
   goal,
   unknown,
-}: Readonly<{loaded: boolean; protein: number; goal: number; unknown: number}>) {
+  calories,
+  calorieGoal,
+}: Readonly<{
+  loaded: boolean;
+  protein: number;
+  goal: number;
+  unknown: number;
+  calories: number;
+  calorieGoal: number | null;
+}>) {
   return (
     <Card>
       <Row className="justify-between">
@@ -183,10 +201,10 @@ function ProteinSummary({
         <Pressable
           accessibilityRole="link"
           hitSlop={10}
-          onPress={() => router.push('/objetivo')}
+          onPress={() => router.push('/meta')}
           className="min-h-8 flex-row items-center gap-0.5 active:opacity-70"
         >
-          <T variant="label">Tu objetivo</T>
+          <T variant="label">Tu meta</T>
           <ChevronRight size={16} />
         </Pressable>
       </Row>
@@ -197,6 +215,12 @@ function ProteinSummary({
         value={protein / goal}
         label={`Proteína: ${format(protein)} de ${goal} gramos`}
       />
+      {calorieGoal ? (
+        <T variant="small">
+          {format(calories)} de {format(calorieGoal)} kcal
+          {calorieGoal - calories > 0 ? ` · te quedan ${format(calorieGoal - calories)}` : ''}
+        </T>
+      ) : null}
       <T variant="small">{proteinStatus(loaded, Math.max(0, goal - protein), unknown)}</T>
     </Card>
   );
@@ -268,7 +292,7 @@ function MealRow({
         </T>
         <T variant="small">
           {format(meal.amount)} {unit} · {protein}
-          {meal.source === 'plate' ? ' · estimado' : ''}
+          {meal.source === 'plate' ? ' · estimado' : meal.source === 'dish' ? ' · aproximado' : ''}
         </T>
       </View>
       <Button

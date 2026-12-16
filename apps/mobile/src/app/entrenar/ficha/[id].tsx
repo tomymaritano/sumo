@@ -2,6 +2,7 @@ import {View} from 'react-native';
 import {useLocalSearchParams} from 'expo-router';
 import {fichas} from '../../../data/guia';
 import {Card, cx, Heading, LinkButton, Page, Row, T, Tip} from '../../../components/ui';
+import {ExerciseVideo} from '../../../components/ExerciseVideo';
 
 function Muscle({swatch, title, body}: Readonly<{swatch: string; title: string; body: string}>) {
   return (
@@ -32,6 +33,7 @@ export default function Ficha() {
   return (
     <Page back={{label: 'Volver', href: '/entrenar/ejercicios'}}>
       <Heading title={f.name} subtitle={`Ficha ${f.id} · ${f.days} · ${f.target}`} />
+      {f.video ? <ExerciseVideo uri={f.video} label={f.name} /> : null}
       <View className="gap-3">
         {f.steps.map((step, i) => (
           <Row key={i} className="items-start gap-3">

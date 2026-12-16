@@ -1,0 +1,469 @@
+[
+ {
+  "id": "milanesa-carne-horno",
+  "name": "Milanesa de carne al horno",
+  "aliases": [
+   "milanesa"
+  ],
+  "portion": "1 unidad mediana",
+  "grams": 150,
+  "calories": 330,
+  "protein": 33,
+  "carbs": 15,
+  "fat": 15
+ },
+ {
+  "id": "milanesa-carne-frita",
+  "name": "Milanesa de carne frita",
+  "aliases": [
+   "milanesa"
+  ],
+  "portion": "1 unidad mediana",
+  "grams": 150,
+  "calories": 430,
+  "protein": 31,
+  "carbs": 16,
+  "fat": 27
+ },
+ {
+  "id": "milanesa-napolitana",
+  "name": "Milanesa napolitana al horno",
+  "aliases": [
+   "milanesa",
+   "napolitana"
+  ],
+  "portion": "1 unidad mediana",
+  "grams": 220,
+  "calories": 520,
+  "protein": 40,
+  "carbs": 20,
+  "fat": 30
+ },
+ {
+  "id": "milanesa-pollo-horno",
+  "name": "Milanesa de pollo al horno",
+  "aliases": [
+   "milanesa",
+   "suprema"
+  ],
+  "portion": "1 unidad mediana",
+  "grams": 150,
+  "calories": 300,
+  "protein": 35,
+  "carbs": 15,
+  "fat": 10
+ },
+ {
+  "id": "sandwich-milanesa",
+  "name": "Sándwich de milanesa",
+  "aliases": [
+   "milanesa",
+   "sanguche"
+  ],
+  "portion": "1 sándwich",
+  "grams": 300,
+  "calories": 700,
+  "protein": 40,
+  "carbs": 65,
+  "fat": 30
+ },
+ {
+  "id": "empanada-carne-horno",
+  "name": "Empanada de carne al horno",
+  "aliases": [
+   "empanada"
+  ],
+  "portion": "1 unidad",
+  "grams": 90,
+  "calories": 260,
+  "protein": 10,
+  "carbs": 24,
+  "fat": 14
+ },
+ {
+  "id": "empanada-carne-frita",
+  "name": "Empanada de carne frita",
+  "aliases": [
+   "empanada"
+  ],
+  "portion": "1 unidad",
+  "grams": 90,
+  "calories": 320,
+  "protein": 10,
+  "carbs": 24,
+  "fat": 20
+ },
+ {
+  "id": "empanada-jyq",
+  "name": "Empanada de jamón y queso al horno",
+  "aliases": [
+   "empanada"
+  ],
+  "portion": "1 unidad",
+  "grams": 80,
+  "calories": 250,
+  "protein": 10,
+  "carbs": 22,
+  "fat": 13
+ },
+ {
+  "id": "empanada-pollo",
+  "name": "Empanada de pollo al horno",
+  "aliases": [
+   "empanada"
+  ],
+  "portion": "1 unidad",
+  "grams": 90,
+  "calories": 240,
+  "protein": 11,
+  "carbs": 24,
+  "fat": 11
+ },
+ {
+  "id": "asado-tira",
+  "name": "Asado de tira",
+  "aliases": [
+   "asado",
+   "costilla"
+  ],
+  "portion": "1 porción",
+  "grams": 200,
+  "calories": 560,
+  "protein": 44,
+  "carbs": 0,
+  "fat": 42
+ },
+ {
+  "id": "vacio",
+  "name": "Vacío",
+  "aliases": [
+   "asado"
+  ],
+  "portion": "1 porción",
+  "grams": 200,
+  "calories": 520,
+  "protein": 46,
+  "carbs": 0,
+  "fat": 36
+ },
+ {
+  "id": "bife-chorizo",
+  "name": "Bife de chorizo",
+  "aliases": [
+   "bife",
+   "carne"
+  ],
+  "portion": "1 bife",
+  "grams": 250,
+  "calories": 600,
+  "protein": 60,
+  "carbs": 0,
+  "fat": 40
+ },
+ {
+  "id": "chorizo",
+  "name": "Chorizo parrillero",
+  "aliases": [
+   "asado"
+  ],
+  "portion": "1 unidad",
+  "grams": 100,
+  "calories": 330,
+  "protein": 15,
+  "carbs": 2,
+  "fat": 29
+ },
+ {
+  "id": "choripan",
+  "name": "Choripán",
+  "aliases": [
+   "chori",
+   "asado"
+  ],
+  "portion": "1 unidad",
+  "grams": 220,
+  "calories": 520,
+  "protein": 20,
+  "carbs": 40,
+  "fat": 31
+ },
+ {
+  "id": "morcilla",
+  "name": "Morcilla",
+  "aliases": [
+   "asado"
+  ],
+  "portion": "1 unidad",
+  "grams": 100,
+  "calories": 380,
+  "protein": 14,
+  "carbs": 13,
+  "fat": 31
+ },
+ {
+  "id": "hamburguesa-casera",
+  "name": "Hamburguesa casera, sin pan",
+  "aliases": [
+   "hamburguesa"
+  ],
+  "portion": "1 medallón",
+  "grams": 120,
+  "calories": 280,
+  "protein": 22,
+  "carbs": 0,
+  "fat": 21
+ },
+ {
+  "id": "pollo-horno-papas",
+  "name": "Pollo al horno con papas",
+  "aliases": [
+   "pollo"
+  ],
+  "portion": "1 plato",
+  "grams": 400,
+  "calories": 600,
+  "protein": 40,
+  "carbs": 40,
+  "fat": 30
+ },
+ {
+  "id": "arroz-con-pollo",
+  "name": "Arroz con pollo",
+  "aliases": [
+   "arroz",
+   "pollo"
+  ],
+  "portion": "1 plato",
+  "grams": 350,
+  "calories": 480,
+  "protein": 30,
+  "carbs": 55,
+  "fat": 14
+ },
+ {
+  "id": "guiso-lentejas",
+  "name": "Guiso de lentejas",
+  "aliases": [
+   "guiso",
+   "lentejas"
+  ],
+  "portion": "1 plato",
+  "grams": 350,
+  "calories": 420,
+  "protein": 22,
+  "carbs": 50,
+  "fat": 14
+ },
+ {
+  "id": "locro",
+  "name": "Locro",
+  "aliases": [
+   "guiso"
+  ],
+  "portion": "1 plato",
+  "grams": 350,
+  "calories": 480,
+  "protein": 22,
+  "carbs": 45,
+  "fat": 23
+ },
+ {
+  "id": "fideos-tuco",
+  "name": "Fideos con tuco",
+  "aliases": [
+   "pasta",
+   "fideos"
+  ],
+  "portion": "1 plato",
+  "grams": 300,
+  "calories": 450,
+  "protein": 14,
+  "carbs": 80,
+  "fat": 8
+ },
+ {
+  "id": "ravioles-salsa",
+  "name": "Ravioles con salsa",
+  "aliases": [
+   "pasta"
+  ],
+  "portion": "1 plato",
+  "grams": 300,
+  "calories": 520,
+  "protein": 20,
+  "carbs": 70,
+  "fat": 17
+ },
+ {
+  "id": "noquis-tuco",
+  "name": "Ñoquis con tuco",
+  "aliases": [
+   "pasta"
+  ],
+  "portion": "1 plato",
+  "grams": 300,
+  "calories": 430,
+  "protein": 10,
+  "carbs": 85,
+  "fat": 5
+ },
+ {
+  "id": "tarta-verdura",
+  "name": "Tarta de verdura",
+  "aliases": [
+   "tarta",
+   "acelga"
+  ],
+  "portion": "1 porción",
+  "grams": 150,
+  "calories": 330,
+  "protein": 11,
+  "carbs": 28,
+  "fat": 19
+ },
+ {
+  "id": "tarta-jyq",
+  "name": "Tarta de jamón y queso",
+  "aliases": [
+   "tarta"
+  ],
+  "portion": "1 porción",
+  "grams": 150,
+  "calories": 400,
+  "protein": 16,
+  "carbs": 28,
+  "fat": 25
+ },
+ {
+  "id": "pizza-muzza",
+  "name": "Pizza de muzzarella",
+  "aliases": [
+   "pizza"
+  ],
+  "portion": "1 porción",
+  "grams": 120,
+  "calories": 300,
+  "protein": 13,
+  "carbs": 34,
+  "fat": 12
+ },
+ {
+  "id": "fugazzeta",
+  "name": "Fugazzeta",
+  "aliases": [
+   "pizza"
+  ],
+  "portion": "1 porción",
+  "grams": 130,
+  "calories": 330,
+  "protein": 14,
+  "carbs": 33,
+  "fat": 16
+ },
+ {
+  "id": "tortilla-papas",
+  "name": "Tortilla de papas",
+  "aliases": [
+   "tortilla"
+  ],
+  "portion": "1 porción",
+  "grams": 200,
+  "calories": 330,
+  "protein": 12,
+  "carbs": 28,
+  "fat": 19
+ },
+ {
+  "id": "pastel-papas",
+  "name": "Pastel de papas",
+  "aliases": [
+   "pastel"
+  ],
+  "portion": "1 porción",
+  "grams": 300,
+  "calories": 450,
+  "protein": 25,
+  "carbs": 35,
+  "fat": 23
+ },
+ {
+  "id": "pure-papas",
+  "name": "Puré de papas",
+  "aliases": [
+   "pure",
+   "guarnicion"
+  ],
+  "portion": "1 porción",
+  "grams": 200,
+  "calories": 220,
+  "protein": 4,
+  "carbs": 30,
+  "fat": 9
+ },
+ {
+  "id": "ensalada-mixta",
+  "name": "Ensalada mixta con aceite",
+  "aliases": [
+   "ensalada",
+   "guarnicion"
+  ],
+  "portion": "1 plato",
+  "grams": 200,
+  "calories": 120,
+  "protein": 2,
+  "carbs": 8,
+  "fat": 9
+ },
+ {
+  "id": "medialuna",
+  "name": "Medialuna de manteca",
+  "aliases": [
+   "factura"
+  ],
+  "portion": "1 unidad",
+  "grams": 45,
+  "calories": 190,
+  "protein": 4,
+  "carbs": 21,
+  "fat": 10
+ },
+ {
+  "id": "alfajor-maicena",
+  "name": "Alfajor de maicena",
+  "aliases": [
+   "alfajor"
+  ],
+  "portion": "1 unidad",
+  "grams": 60,
+  "calories": 260,
+  "protein": 3,
+  "carbs": 40,
+  "fat": 10
+ },
+ {
+  "id": "cafe-con-leche",
+  "name": "Café con leche entera",
+  "aliases": [
+   "cafe"
+  ],
+  "portion": "1 taza",
+  "grams": 250,
+  "calories": 150,
+  "protein": 8,
+  "carbs": 12,
+  "fat": 8
+ },
+ {
+  "id": "dulce-de-leche",
+  "name": "Dulce de leche",
+  "aliases": [
+   "dulce"
+  ],
+  "portion": "1 cucharada",
+  "grams": 20,
+  "calories": 63,
+  "protein": 1.4,
+  "carbs": 11,
+  "fat": 1.5
+ }
+]

@@ -18,7 +18,7 @@ function ExerciseRow({e}: Readonly<{e: Exercise}>) {
           {e.target}
         </T>
       </Row>
-      <T variant="small">{e.note}</T>
+      {e.note ? <T variant="small">{e.note}</T> : null}
     </View>
   );
   if (!ficha) return <View className="border-t border-border py-3">{content}</View>;
@@ -37,9 +37,10 @@ function ExerciseRow({e}: Readonly<{e: Exercise}>) {
 /** Detalle de un día: bloque base, extras y consejo. */
 export default function Day() {
   const {dia} = useLocalSearchParams<{dia: string}>();
-  const {plan} = useDiary();
+  const {plan, state} = useDiary();
   const day = plan.find((d) => String(d.id) === dia);
-  const extra = dias[Number(dia)];
+  const builtin = state?.routine?.source === 'builtin';
+  const extra = builtin ? dias[Number(dia)] : undefined;
   if (!day)
     return (
       <Page back={{label: 'Semana', href: '/entrenar'}}>
@@ -51,14 +52,16 @@ export default function Day() {
   return (
     <Page back={{label: 'Semana', href: '/entrenar'}}>
       <Heading title={day.title} subtitle={`${day.name} · ${day.label}`} />
-      <View className="flex-row flex-wrap items-center gap-2">
-        <View className="rounded-pill bg-forest px-3 py-1.5">
-          <T className="font-sans-bold text-[13px] text-warm">Base 40 min</T>
+      {builtin ? (
+        <View className="flex-row flex-wrap items-center gap-2">
+          <View className="rounded-pill bg-forest px-3 py-1.5">
+            <T className="font-sans-bold text-[13px] text-warm">Base 40 min</T>
+          </View>
+          <View className="rounded-pill border-[1.5px] border-forest px-3 py-[5px]">
+            <T className="font-sans-bold text-[13px] text-forest">Extras hasta 75 min</T>
+          </View>
         </View>
-        <View className="rounded-pill border-[1.5px] border-forest px-3 py-[5px]">
-          <T className="font-sans-bold text-[13px] text-forest">Extras hasta 75 min</T>
-        </View>
-      </View>
+      ) : null}
       {extra ? <T>{extra.intro}</T> : null}
       <View>
         {base.map((e) => (

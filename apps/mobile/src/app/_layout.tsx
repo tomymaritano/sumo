@@ -17,6 +17,7 @@ import {JetBrainsMono_500Medium} from '@expo-google-fonts/jetbrains-mono';
 import {DiaryProvider} from '../state';
 import {AuthProvider, useAuth} from '../auth';
 import {SignIn} from '../components/SignIn';
+import {ProfileGate} from '../components/Onboarding';
 import {colors, fonts} from '../components/theme';
 import {ChatIcon, ProgressIcon, TodayIcon, TrainIcon} from '../components/icons';
 
@@ -80,26 +81,28 @@ function Gate() {
   // Keyed by user so switching accounts never shows the previous diary.
   return (
     <DiaryProvider key={session?.user.id ?? 'local'}>
-      <Tabs
-        screenOptions={{
-          headerShown: false,
-          tabBarActiveTintColor: colors.forest,
-          tabBarInactiveTintColor: colors.muted,
-          tabBarStyle: {
-            backgroundColor: colors.paper,
-            borderTopColor: colors.border,
-            paddingTop: 8,
-            height: 72 + insets.bottom,
-          },
-          tabBarItemStyle: {gap: 2},
-        }}
-      >
-        <Tabs.Screen name="(hoy)" options={tab('Hoy', TodayIcon)} />
-        <Tabs.Screen name="entrenar" options={tab('Entrenar', TrainIcon)} />
-        <Tabs.Screen name="progreso" options={tab('Progreso', ProgressIcon)} />
-        <Tabs.Screen name="chat" options={tab('Chat', ChatIcon)} />
-        <Tabs.Screen name="ajustes" options={{href: null, title: 'Ajustes'}} />
-      </Tabs>
+      <ProfileGate>
+        <Tabs
+          screenOptions={{
+            headerShown: false,
+            tabBarActiveTintColor: colors.forest,
+            tabBarInactiveTintColor: colors.muted,
+            tabBarStyle: {
+              backgroundColor: colors.paper,
+              borderTopColor: colors.border,
+              paddingTop: 8,
+              height: 72 + insets.bottom,
+            },
+            tabBarItemStyle: {gap: 2},
+          }}
+        >
+          <Tabs.Screen name="(hoy)" options={tab('Hoy', TodayIcon)} />
+          <Tabs.Screen name="entrenar" options={tab('Entrenar', TrainIcon)} />
+          <Tabs.Screen name="progreso" options={tab('Progreso', ProgressIcon)} />
+          <Tabs.Screen name="chat" options={tab('Chat', ChatIcon)} />
+          <Tabs.Screen name="ajustes" options={{href: null, title: 'Ajustes'}} />
+        </Tabs>
+      </ProfileGate>
     </DiaryProvider>
   );
 }
