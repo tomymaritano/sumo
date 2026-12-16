@@ -119,7 +119,8 @@ export default function Progress() {
         <Button label="Quitar" variant="outline" compact disabled={busy} onPress={() => confirm('Quitar semana', `¿Quitar el registro de la semana ${c.week}?`, () => void task(async () => { await api('/checkins/' + c.id, 'DELETE'); await refresh(); }))}/>
       </View>)}
     </View> : null}
-    <LinkRow href="/progreso/avances" last><Text style={[styles.label, {fontSize: 16}]}>Cuándo ver avances</Text></LinkRow>
+    <LinkRow href="/progreso/avances"><Text style={[styles.label, {fontSize: 16}]}>Cuándo ver avances</Text></LinkRow>
+    <LinkRow href="/ajustes" last><Text style={[styles.label, {fontSize: 16}]}>Ajustes y cuenta</Text></LinkRow>
     <Button label="Reiniciar el plan desde hoy" variant="outline" compact disabled={!state || busy} onPress={() => confirm('Reiniciar plan', 'La semana 1 empieza hoy. Tus registros se conservan.', () => void task(async () => { await api('/plan', 'POST', {}); await refresh(); }))}/>
   </Page>;
 }
