@@ -63,6 +63,13 @@ En server, ejecutá go test -race ./... y go vet ./.... Las pruebas de proveedor
 
 El diario es de un solo usuario y usa un archivo JSON con escritura atómica. Este MVP requiere conexión al servidor para guardar cambios. Las cámaras requieren permisos y, en web fuera de localhost, un origen HTTPS.
 
+## CI y seguridad
+
+- Cada PR corre la CI (`.github/workflows/ci.yml`). El job de Go corre gofmt, vet y las pruebas con -race. El job de mobile corre typecheck, lint y el export web. La revisión de dependencias bloquea las que traen vulnerabilidades altas. SonarCloud revisa calidad y duplicación.
+- main está protegida: los cambios entran solo por PR con todos los checks en verde, y no admite force push ni borrado.
+- Las actions están fijadas por SHA y los workflows usan permisos de solo lectura. Dependabot propone actualizaciones semanales. CodeQL y OpenSSF Scorecard corren sobre main.
+- Para reportar vulnerabilidades, seguí [SECURITY.md](SECURITY.md).
+
 ## Licencia
 
 Sumo se distribuye bajo la [licencia MIT](LICENSE). El código base de Expo conserva su [aviso de licencia](mobile/LICENSE).
