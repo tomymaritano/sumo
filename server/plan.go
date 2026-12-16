@@ -73,7 +73,7 @@ func (s *server) setPlan(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "Elegí una fecha de inicio válida que no sea futura.")
 		return
 	}
-	if _, err := s.update(func(d *diary) bool { d.PlanStart = body.Start; return true }); err != nil {
+	if _, err := s.update(r.Context(), func(d *diary) bool { d.PlanStart = body.Start; return true }); err != nil {
 		log.Print(err)
 		fail(w, 500, "No se pudo guardar el inicio del plan.")
 		return
@@ -99,7 +99,7 @@ func (s *server) addCheckin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var saved checkin
-	_, err := s.update(func(d *diary) bool {
+	_, err := s.update(r.Context(), func(d *diary) bool {
 		start := planStart(*d, now)
 		if d.PlanStart == "" {
 			d.PlanStart = start

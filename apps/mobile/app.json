@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "Sumo",
+    "slug": "sumo",
+    "version": "0.1.0",
+    "scheme": "sumo",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Usamos la cámara para leer códigos de barras y sacar tus fotos de progreso. Las fotos quedan en tu teléfono.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Elegí una foto de tu plato o su etiqueta.",
+          "cameraPermission": "Sacá una foto de tu plato o su etiqueta.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-apple-authentication"
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tomymaritano.sumo",
+      "usesAppleSignIn": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.tomymaritano.sumo",
+      "permissions": [
+        "CAMERA"
+      ]
+    }
+  }
+}

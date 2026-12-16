@@ -14,7 +14,7 @@ updates:
       interval: weekly
 
   - package-ecosystem: npm
-    directory: /mobile
+    directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -25,3 +25,8 @@ updates:
       # Expo SDK and React Native majors must move together via `npx expo install --fix`.
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+
+  - package-ecosystem: docker
+    directory: /server
+    schedule:
+      interval: weekly

@@ -175,6 +175,21 @@ func (s *server) respond(ctx context.Context, input any, instructions string, fo
 	}
 	return b.String(), nil
 }
+
+// imageType checks a base64 photo and returns its MIME type, or a message
+// for the user when it cannot be analyzed.
+func imageType(b64 string) (mime, problem string) {
+	raw, err := base64.StdEncoding.DecodeString(b64)
+	if err != nil || len(raw) == 0 || len(raw) > 6<<20 {
+		return "", "La imagen supera 6 MB o está dañada."
+	}
+	mime = http.DetectContentType(raw)
+	if mime != "image/jpeg" && mime != "image/png" && mime != "image/webp" {
+		return "", "Usá una foto JPEG, PNG o WebP."
+	}
+	return mime, ""
+}
+
 func (s *server) scan(w http.ResponseWriter, r *http.Request) {
 	if s.openAIKey == "" {
 		fail(w, 503, "La lectura de fotos requiere configurar OPENAI_API_KEY en el servidor.")
@@ -191,14 +206,13 @@ func (s *server) scan(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "Elegí etiqueta o plato.")
 		return
 	}
-	raw, err := base64.StdEncoding.DecodeString(input.Image)
-	if err != nil || len(raw) == 0 || len(raw) > 6<<20 {
-		fail(w, 400, "La imagen supera 6 MB o está dañada.")
+	mime, problem := imageType(input.Image)
+	if problem != "" {
+		fail(w, 400, problem)
 		return
 	}
-	mime := http.DetectContentType(raw)
-	if mime != "image/jpeg" && mime != "image/png" && mime != "image/webp" {
-		fail(w, 400, "Usá una foto JPEG, PNG o WebP.")
+	if !s.aiLimit.allow(userFrom(r.Context()), s.today()) {
+		fail(w, 429, "Llegaste al límite de análisis con IA de hoy. Podés cargar la comida a mano.")
 		return
 	}
 	fields := map[string]any{}

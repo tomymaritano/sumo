@@ -1,0 +1,28 @@
+# Fly.io app for the Sumo API. Create it once with `fly apps create <name>`
+# and change `app` if the name is taken. Secrets: see README.
+app = "sumo-api"
+primary_region = "gru" # São Paulo, next to Supabase sa-east-1
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  APP_ADDR = "0.0.0.0:8080"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

@@ -1,0 +1,40 @@
+---
+import Base from '../layouts/Base.astro';
+import {site} from '../site';
+---
+<Base title="Política de privacidad" description="Qué datos usa Sumo, dónde se guardan y cómo borrarlos.">
+  <article class="doc">
+    <h1>Política de privacidad</h1>
+    <p class="updated">Última actualización: {site.policyUpdated}</p>
+
+    <p>Sumo es una app para seguir un plan de fuerza, registrar comidas y ver tu progreso. Esta página explica qué datos usa, dónde quedan y cómo borrarlos. El código es abierto, así que podés verificar todo lo que dice acá en <a href={site.repo}>GitHub</a>.</p>
+
+    <h2>Qué datos guarda Sumo</h2>
+    <table>
+      <thead><tr><th scope="col">Dato</th><th scope="col">Dónde queda</th><th scope="col">Para qué</th></tr></thead>
+      <tbody>
+        <tr><td>Email y proveedor de inicio de sesión (Apple, Google o email)</td><td>Supabase</td><td>Identificar tu cuenta</td></tr>
+        <tr><td>Series, comidas, inicio del plan y registros semanales (peso, cintura, rodilla)</td><td>Base de datos de Sumo en Supabase, accedida por el servidor de Sumo en Fly.io</td><td>Mostrarte tu historial y tu progreso</td></tr>
+        <tr><td>Fotos al espejo</td><td>Solo en tu teléfono</td><td>Comparar tu progreso semana a semana</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Qué se comparte con otros servicios</h2>
+    <ul>
+      <li><strong>Open Food Facts</strong> recibe el código de barras que escaneás, para devolver la información del producto. No recibe datos de tu cuenta.</li>
+      <li><strong>OpenAI</strong> recibe la foto de una etiqueta o plato cuando pedís analizarla, y las preguntas que hacés en el chat junto con un resumen de tu progreso. Sumo no guarda esas fotos ni las conversaciones. OpenAI procesa los datos según sus condiciones para su API.</li>
+    </ul>
+    <p>Sumo no vende tus datos, no muestra publicidad y no usa herramientas de rastreo de terceros.</p>
+
+    <h2>Cómo borrar tus datos</h2>
+    <p>Podés borrar registros sueltos desde la app. Para eliminar la cuenta, entrá en Ajustes y elegí «Eliminar cuenta». Eso borra tu cuenta y todos tus registros del servidor. Las fotos al espejo se borran al desinstalar la app.</p>
+
+    <h2>Salud</h2>
+    <p>Sumo no es un servicio médico. Los datos de peso, cintura y rodilla son los que vos cargás, y solo se usan para mostrarte tu progreso.</p>
+
+    <h2>Contacto</h2>
+    {site.contactEmail
+      ? <p>Escribinos a <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.</p>
+      : <p>Abrí un pedido en <a href={site.issues}>GitHub Issues</a>. No incluyas datos personales en un pedido público.</p>}
+  </article>
+</Base>

@@ -1,0 +1,50 @@
+---
+// The 8-week plan as the app's training calendar: one cell per session.
+const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie'];
+const weeks = Array.from({length: 8}, (_, i) => i + 1);
+---
+<figure class="plan">
+  <table>
+    <caption class="sr-only">Las 40 sesiones del plan: ocho semanas de lunes a viernes</caption>
+    <thead>
+      <tr><th scope="col"><span class="sr-only">Semana</span></th>{days.map((d) => <th scope="col">{d}</th>)}</tr>
+    </thead>
+    <tbody>
+      {weeks.map((w) => (
+        <tr>
+          <th scope="row">Semana {w}</th>
+          {days.map((_, d) => <td style={`--i:${(w - 1) * 5 + d}`} class={d === 2 ? 'cardio' : undefined}><span class="sr-only">{d === 2 ? 'Pesas rusas y cardio' : 'Fuerza'}</span></td>)}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <figcaption>
+    <span><i class="key strength"></i>Fuerza</span>
+    <span><i class="key cardio"></i>Pesas rusas y cardio</span>
+  </figcaption>
+</figure>
+
+<style>
+  .plan { margin: 0; }
+  table { border-collapse: separate; border-spacing: clamp(4px, 0.6vw, 8px); }
+  th { font: 500 0.875rem/1 var(--font-body); color: var(--muted); text-align: left; padding-right: 0.5rem; white-space: nowrap; }
+  thead th { text-align: center; padding: 0 0 0.25rem; }
+  .plan { --cell: clamp(2rem, 4.4vw, 3.4rem); }
+  td {
+    width: var(--cell);
+    height: var(--cell);
+    padding: 0;
+    border-radius: 10px;
+    background: var(--forest);
+    animation: fill 0.35s ease-out both;
+    animation-delay: calc(var(--i) * 28ms);
+  }
+  td.cardio { background: var(--lime); box-shadow: inset 0 0 0 2px var(--limeStrong); }
+  @keyframes fill { from { background: var(--track); transform: scale(0.82); } }
+  @media (prefers-reduced-motion: reduce) { td { animation: none; } }
+  figcaption { display: flex; gap: 1.25rem; margin-top: 0.75rem; font-size: 0.875rem; color: var(--muted); }
+  figcaption span { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .key { width: 0.875rem; height: 0.875rem; border-radius: 4px; display: inline-block; }
+  .key.strength { background: var(--forest); }
+  .key.cardio { background: var(--lime); box-shadow: inset 0 0 0 2px var(--limeStrong); }
+</style>

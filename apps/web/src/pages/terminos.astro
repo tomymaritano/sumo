@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import {site} from '../site';
+---
+<Base title="Términos de uso" description="Condiciones para usar Sumo.">
+  <article class="doc">
+    <h1>Términos de uso</h1>
+    <p class="updated">Última actualización: {site.policyUpdated}</p>
+
+    <h2>Uso de la app</h2>
+    <p>Sumo es gratis. Podés usarla para seguir el plan, registrar tus comidas y ver tu progreso. Sos responsable de los datos que cargás y de mantener segura tu cuenta.</p>
+
+    <h2>No es consejo médico</h2>
+    <p>El plan, las fichas y las estimaciones de calorías son información general. No reemplazan la indicación de un profesional de la salud. Consultá a un médico antes de empezar un plan de entrenamiento, sobre todo si tenés una lesión o una condición previa. Si sentís dolor al entrenar, pará.</p>
+
+    <h2>Estimaciones</h2>
+    <p>Los datos de productos vienen de Open Food Facts y pueden tener errores. Las fotos de platos dan un rango aproximado. Revisá la información antes de guardarla.</p>
+
+    <h2>Código abierto</h2>
+    <p>El código de Sumo se distribuye con la <a href={`${site.repo}/blob/main/LICENSE`}>licencia MIT</a>. Esa licencia cubre el código. El uso del servicio publicado se rige por estos términos.</p>
+
+    <h2>Cambios</h2>
+    <p>Si estos términos cambian, vas a ver la fecha nueva arriba. Seguir usando la app implica aceptar la versión vigente.</p>
+  </article>
+</Base>
