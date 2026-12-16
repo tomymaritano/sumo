@@ -54,7 +54,13 @@ Después de cada git pull, volvé a correr npm ci en la raíz. La app suma depen
 | OPENAI_MODEL | gpt-4.1-mini | Modelo de OpenAI |
 | OPENAI_BASE_URL | https://api.openai.com/v1 | Endpoint compatible con OpenAI |
 | OFF_BASE_URL | https://world.openfoodfacts.org | API de Open Food Facts |
-| OFF_USER_AGENT | EntrenamientoPersonal/0.1 | User-Agent para Open Food Facts |
+| OFF_USER_AGENT | Sumo/0.1 (+URL del repo) | User-Agent para Open Food Facts |
+| SUPABASE_URL | (vacío) | Activa el login con Supabase. Cada usuario tiene su propio diario |
+| SUPABASE_SECRET_KEY | (vacío) | Permite borrar la cuenta desde la app |
+| DATABASE_URL | (vacío) | Postgres de Supabase. Requiere SUPABASE_URL. Sin ella se usa APP_DB |
+| AI_DAILY_LIMIT | 40 | Análisis con IA por usuario y día. 0 lo desactiva |
+
+Sin SUPABASE_URL el servidor funciona en modo local: un solo diario en un archivo JSON y, opcionalmente, el código APP_TOKEN. Para producción, seguí [docs/despliegue.md](docs/despliegue.md).
 
 ## Probar en el celular
 
@@ -96,6 +102,7 @@ Corré npx expo start --lan desde apps/mobile y escaneá el QR con Expo Go compa
 | POST | /api/plan | Fijar el inicio del plan (`start`, por defecto hoy) |
 | POST | /api/checkins | Guardar el registro de la semana actual (peso, cintura, rodilla) |
 | DELETE | /api/{meals,sets,checkins}/{id} | Eliminar registro |
+| DELETE | /api/account | Borrar la cuenta y todos sus registros |
 | GET | /api/products/{barcode} | Buscar código |
 | POST | /api/scan | Analizar una foto en base64. Para platos devuelve además `caloriesMin`, `caloriesMax` y `description` |
 | POST | /api/chat | Consultar progreso |
