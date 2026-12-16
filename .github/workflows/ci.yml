@@ -53,7 +53,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm run lint
-      - run: npx expo export --platform web
+      # Use the locked local binary: npx could fetch an unpinned package.
+      - run: ./node_modules/.bin/expo export --platform web
 
   dependency-review:
     name: Dependency review
