@@ -1,0 +1,378 @@
+[
+  {
+    "id": 1,
+    "name": "Lunes",
+    "label": "Torso A",
+    "title": "Pecho alto y espalda",
+    "exercises": [
+      {
+        "id": "01",
+        "name": "Press inclinado con mancuernas",
+        "target": "4 × 6-10",
+        "note": "Banco a 20-30°. Bajá con control y sin rebote.",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "02",
+        "name": "Dominadas neutras",
+        "target": "4 × 5-8",
+        "note": "Usá asistencia si perdés recorrido. Si estás cansado, ver abajo.",
+        "optional": false,
+        "unit": "reps",
+        "alternative": {
+          "id": "jalon-neutro",
+          "name": "Jalón al pecho neutro",
+          "target": "3 × 8–12 o 2 × 10–12 livianas",
+          "note": "Reemplaza las dominadas cuando llegás cansado.",
+          "unit": "reps",
+          "optional": false
+        }
+      },
+      {
+        "id": "03",
+        "name": "Elevaciones laterales",
+        "target": "3 × 12-20",
+        "note": "Guiá el movimiento con los codos, sin balancearte.",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "04",
+        "name": "Crunch en máquina",
+        "target": "3 × 10-15",
+        "note": "Acercá las costillas a la pelvis y volvé despacio.",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "05",
+        "name": "Remo con pecho apoyado",
+        "target": "3 × 8-12",
+        "note": "Mantené el pecho contra el banco durante toda la serie.",
+        "optional": true,
+        "unit": "reps"
+      },
+      {
+        "id": "06",
+        "name": "Tríceps con cuerda",
+        "target": "2 × 10-15",
+        "note": "Dejá los codos junto al torso y extendé sin impulso.",
+        "optional": true,
+        "unit": "reps"
+      },
+      {
+        "id": "cardio-mixto",
+        "name": "Bicicleta o caminata",
+        "target": "12-18 min",
+        "note": "Tocá la opción que te resulte cómoda. Caminata en ficha 08.",
+        "optional": true,
+        "unit": "min"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Martes",
+    "label": "Piernas A",
+    "title": "Sentadilla y bisagra",
+    "exercises": [
+      {
+        "id": "09",
+        "name": "Sentadilla goblet con rusa",
+        "target": "3 × 8-12",
+        "note": "Semana 1, solo 2 series. Bajá hasta donde estés cómodo.",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "10",
+        "name": "Peso muerto rumano",
+        "target": "3 × 6-10",
+        "note": "Cadera atrás, rodillas blandas y carga cerca de las piernas.",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "11",
+        "name": "Curl femoral sentado",
+        "target": "3 × 10-15",
+        "note": "Mantené la cadera apoyada y controlá la vuelta.",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "12",
+        "name": "Gemelos de pie",
+        "target": "3 × 12-20",
+        "note": "Apoyate para estabilizarte y frená arriba y abajo.",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "13",
+        "name": "Prensa inclinada de piernas",
+        "target": "2 × 10-15",
+        "note": "Probá liviano. Usá solo un recorrido sin dolor.",
+        "optional": true,
+        "unit": "reps"
+      },
+      {
+        "id": "14",
+        "name": "Abducción de cadera",
+        "target": "2 × 15-20",
+        "note": "Abrí las piernas en máquina sin mover el tronco.",
+        "optional": true,
+        "unit": "reps"
+      },
+      {
+        "id": "08",
+        "name": "Caminata en plano",
+        "target": "10-15 min",
+        "note": "Solo si caminás cómodo y sin cambiar la pisada.",
+        "optional": true,
+        "unit": "min"
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Miércoles",
+    "label": "Pesas rusas y abdomen",
+    "title": "Press, agarre y cardio",
+    "exercises": [
+      {
+        "id": "15",
+        "name": "Clean y press estricto",
+        "target": "3 series por lado",
+        "note": "Por serie y lado, 1 clean y 5 presses sin impulso de piernas.",
+        "optional": false,
+        "unit": "reps",
+        "alternative": {
+          "id": "31",
+          "name": "Press sentado",
+          "target": "3 × 5 por lado",
+          "note": "Alternativa si el movimiento original molesta.",
+          "unit": "reps",
+          "optional": false
+        }
+      },
+      {
+        "id": "16",
+        "name": "Caminata con una rusa",
+        "target": "3 × 25 m por lado",
+        "note": "Una rusa a un costado. Caminá erguido sin inclinarte.",
+        "optional": false,
+        "unit": "m",
+        "alternative": {
+          "id": "32",
+          "name": "Press Pallof sentado",
+          "target": "2 × 10 por lado",
+          "note": "Alternativa si el movimiento original molesta.",
+          "unit": "reps",
+          "optional": false
+        }
+      },
+      {
+        "id": "17",
+        "name": "Curl de bíceps con mancuernas",
+        "target": "2 × 10-15",
+        "note": "Alterná cada serie con la de tríceps de abajo.",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "18",
+        "name": "Tríceps en polea",
+        "target": "2 × 10-15",
+        "note": "Pausa de 45-60 s después de trabajar ambos músculos.",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "07",
+        "name": "Bicicleta fija",
+        "target": "15 min",
+        "note": "Ritmo moderado. Si molesta, usá la bici de brazos.",
+        "optional": false,
+        "unit": "min",
+        "alternative": {
+          "id": "33",
+          "name": "Bici de brazos",
+          "target": "15 min",
+          "note": "Alternativa si el movimiento original molesta.",
+          "unit": "min",
+          "optional": false
+        }
+      },
+      {
+        "id": "15",
+        "name": "min",
+        "target": "Ritmo moderado. Si molesta, usá la bici de brazos.",
+        "note": "EXTRAS   /   HASTA 75 MIN",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "19",
+        "name": "Press Pallof en polea",
+        "target": "2 × 10 por lado",
+        "note": "De costado a la polea, extendé los brazos sin rotar el torso.",
+        "optional": true,
+        "unit": "reps"
+      },
+      {
+        "id": "20",
+        "name": "Vuelos posteriores",
+        "target": "3 × 12-20",
+        "note": "Con el pecho apoyado, abrí los brazos sin encogerte.",
+        "optional": true,
+        "unit": "reps"
+      },
+      {
+        "id": "cardio-extra",
+        "name": "Más tiempo de bicicleta",
+        "target": "10-15 min",
+        "note": "Sumalo al bloque inicial de bici si mantenés un ritmo cómodo.",
+        "optional": true,
+        "unit": "min"
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "name": "Jueves",
+    "label": "Piernas B",
+    "title": "Potencia y glúteos",
+    "exercises": [
+      {
+        "id": "21",
+        "name": "Swing ruso a dos manos",
+        "target": "4 × 6",
+        "note": "Descansá 60-90 s. Terminá si perdés velocidad o control.",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "13",
+        "name": "Prensa inclinada de piernas",
+        "target": "4 × 8-12",
+        "note": "Semana 1, solo 2 series livianas. Mantené la pelvis apoyada.",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "22",
+        "name": "Hip thrust",
+        "target": "3 × 8-12",
+        "note": "Pausá un segundo arriba sin arquear la zona lumbar.",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "23",
+        "name": "Curl femoral acostado",
+        "target": "3 × 10-15",
+        "note": "Apoyá la pelvis y controlá la bajada. También sirve sentado.",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "24",
+        "name": "Extensión de cuádriceps",
+        "target": "2 × 12-15",
+        "note": "Solo si la rodilla está cómoda. Empezá con poca carga.",
+        "optional": true,
+        "unit": "reps"
+      },
+      {
+        "id": "25",
+        "name": "Gemelos sentado",
+        "target": "3 × 12-20",
+        "note": "Completá el recorrido sin rebote.",
+        "optional": true,
+        "unit": "reps"
+      },
+      {
+        "id": "07",
+        "name": "Bicicleta suave",
+        "target": "10-15 min",
+        "note": "Pedaleá con poca resistencia siempre que estés cómodo.",
+        "optional": true,
+        "unit": "min"
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Viernes",
+    "label": "Torso B",
+    "title": "Espalda y hombros",
+    "exercises": [
+      {
+        "id": "05",
+        "name": "Remo con pecho apoyado",
+        "target": "4 × 8-12",
+        "note": "Llevá los codos hacia atrás y frená un instante arriba.",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "26",
+        "name": "Press plano con mancuernas",
+        "target": "4 × 6-10",
+        "note": "Alterná con el remo. Descansá 75-90 s después de cada serie.",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "27",
+        "name": "Jalón al pecho",
+        "target": "2 × 8-12",
+        "note": "Bajá los codos hacia los costados, sin tironear.",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "03",
+        "name": "Elevaciones laterales",
+        "target": "2 × 12-20",
+        "note": "Mantené la misma técnica que el lunes.",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "28",
+        "name": "Crunch inverso en banco",
+        "target": "2 × 10-15",
+        "note": "Enrollá la pelvis y despegala apenas, sin envión de piernas.",
+        "optional": false,
+        "unit": "reps"
+      },
+      {
+        "id": "29",
+        "name": "Aperturas en polea",
+        "target": "2 × 12-15",
+        "note": "Juntá los brazos frente al pecho. Evitá estirar de más.",
+        "optional": true,
+        "unit": "reps"
+      },
+      {
+        "id": "30",
+        "name": "Curl martillo",
+        "target": "2 × 10-15",
+        "note": "Palmas enfrentadas. Mantené quietos los codos.",
+        "optional": true,
+        "unit": "reps"
+      },
+      {
+        "id": "cardio-mixto",
+        "name": "Bicicleta o caminata",
+        "target": "12-18 min",
+        "note": "Si elegís caminar, usá la ficha 08. Mantené un ritmo cómodo.",
+        "optional": true,
+        "unit": "min"
+      }
+    ]
+  }
+]

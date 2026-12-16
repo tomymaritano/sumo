@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Sumo",
+    "slug": "sumo",
+    "version": "0.1.0",
+    "scheme": "sumo",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-router",
+      ["expo-camera", {"cameraPermission": "Usamos la cámara para leer códigos de barras de alimentos.", "recordAudioAndroid": false}],
+      ["expo-image-picker", {"photosPermission": "Elegí una foto de tu plato o su etiqueta.", "cameraPermission": "Sacá una foto de tu plato o su etiqueta.", "microphonePermission": false}]
+    ],
+    "web": {"bundler": "metro", "output": "single"},
+    "ios": {"supportsTablet": true}
+  }
+}

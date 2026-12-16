@@ -1,0 +1,346 @@
+package main
+
+import (
+	"crypto/rand"
+	"crypto/subtle"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+	_ "time/tzdata"
+)
+
+//go:embed routine.json
+var routineJSON []byte
+
+type exercise struct {
+	ID          string    `json:"id"`
+	Name        string    `json:"name"`
+	Target      string    `json:"target"`
+	Note        string    `json:"note"`
+	Unit        string    `json:"unit"`
+	Optional    bool      `json:"optional"`
+	Alternative *exercise `json:"alternative,omitempty"`
+}
+type day struct {
+	ID        int        `json:"id"`
+	Name      string     `json:"name"`
+	Label     string     `json:"label"`
+	Title     string     `json:"title"`
+	Exercises []exercise `json:"exercises"`
+}
+type macros struct {
+	Calories *float64 `json:"calories"`
+	Protein  *float64 `json:"protein"`
+	Carbs    *float64 `json:"carbs"`
+	Fat      *float64 `json:"fat"`
+}
+type meal struct {
+	ID      string  `json:"id"`
+	Date    string  `json:"date"`
+	Name    string  `json:"name"`
+	Amount  float64 `json:"amount"`
+	Unit    string  `json:"unit"`
+	Source  string  `json:"source"`
+	Barcode string  `json:"barcode,omitempty"`
+	macros
+}
+type series struct {
+	ID       string  `json:"id"`
+	Date     string  `json:"date"`
+	Day      int     `json:"day"`
+	Exercise string  `json:"exercise"`
+	Load     float64 `json:"load"`
+	Quantity float64 `json:"quantity"`
+	Side     string  `json:"side,omitempty"`
+}
+type diary struct {
+	Meals []meal   `json:"meals"`
+	Sets  []series `json:"sets"`
+}
+type server struct {
+	mu        sync.Mutex
+	data      diary
+	path      string
+	routine   []day
+	zone      *time.Location
+	client    *http.Client
+	openAIKey string
+	model     string
+	offBase   string
+	aiBase    string
+	offAgent  string
+}
+type snapshot struct {
+	Date         string   `json:"date"`
+	Goal         int      `json:"goal"`
+	PlanDay      int      `json:"planDay"`
+	PhotoEnabled bool     `json:"photoEnabled"`
+	AIEnabled    bool     `json:"aiEnabled"`
+	Meals        []meal   `json:"meals"`
+	Sets         []series `json:"sets"`
+}
+
+func newServer(path string) (*server, error) {
+	zone, err := time.LoadLocation(env("APP_TIMEZONE", "America/Argentina/Buenos_Aires"))
+	if err != nil {
+		return nil, err
+	}
+	s := &server{
+		path: path, zone: zone, client: &http.Client{Timeout: 30 * time.Second},
+		openAIKey: os.Getenv("OPENAI_API_KEY"), model: env("OPENAI_MODEL", "gpt-4.1-mini"),
+		offBase:  env("OFF_BASE_URL", "https://world.openfoodfacts.org"),
+		aiBase:   env("OPENAI_BASE_URL", "https://api.openai.com/v1"),
+		offAgent: env("OFF_USER_AGENT", "EntrenamientoPersonal/0.1 (personal fitness diary)"),
+	}
+	if err := json.Unmarshal(routineJSON, &s.routine); err != nil {
+		return nil, err
+	}
+	raw, err := os.ReadFile(path)
+	if err == nil {
+		if err = json.Unmarshal(raw, &s.data); err != nil {
+			return nil, fmt.Errorf("leer historial: %w", err)
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	return s, nil
+}
+func env(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
+func (s *server) today() time.Time { return time.Now().In(s.zone) }
+func write(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		log.Printf("respuesta JSON: %v", err)
+	}
+}
+func fail(w http.ResponseWriter, status int, msg string) {
+	write(w, status, map[string]string{"error": msg})
+}
+func decode(w http.ResponseWriter, r *http.Request, max int64, v any) bool {
+	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, max))
+	d.DisallowUnknownFields()
+	if err := d.Decode(v); err != nil {
+		fail(w, 400, "El formulario está incompleto o supera el tamaño permitido.")
+		return false
+	}
+	if d.Decode(new(any)) != io.EOF {
+		fail(w, 400, "Enviá un solo objeto JSON.")
+		return false
+	}
+	return true
+}
+func id() string {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		panic(err)
+	}
+	return hex.EncodeToString(b[:])
+}
+func (s *server) get() diary {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return diary{Meals: append([]meal{}, s.data.Meals...), Sets: append([]series{}, s.data.Sets...)}
+}
+func (s *server) update(fn func(*diary) bool) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	next := diary{Meals: append([]meal{}, s.data.Meals...), Sets: append([]series{}, s.data.Sets...)}
+	if !fn(&next) {
+		return false, nil
+	}
+	dir := filepath.Dir(s.path)
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return false, err
+	}
+	f, err := os.CreateTemp(dir, "diario-*.tmp")
+	if err != nil {
+		return false, err
+	}
+	defer os.Remove(f.Name())
+	err = json.NewEncoder(f).Encode(next)
+	if err == nil {
+		err = f.Sync()
+	}
+	closeErr := f.Close()
+	if err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return false, err
+	}
+	if err = os.Rename(f.Name(), s.path); err != nil {
+		return false, err
+	}
+	s.data = next
+	return true, nil
+}
+func dayString(t time.Time) string { return t.Format(time.DateOnly) }
+func (s *server) state(w http.ResponseWriter, r *http.Request) {
+	now := s.today()
+	data := s.get()
+	day := int(now.Weekday())
+	if day == 6 {
+		day = 0
+	}
+	write(w, 200, snapshot{dayString(now), 160, day, s.openAIKey != "", s.openAIKey != "", data.Meals, data.Sets})
+}
+func (s *server) exercise(dayID int, exID string) *exercise {
+	for _, d := range s.routine {
+		if d.ID != dayID {
+			continue
+		}
+		for _, e := range d.Exercises {
+			if e.ID == exID {
+				return &e
+			}
+			if e.Alternative != nil && e.Alternative.ID == exID {
+				return e.Alternative
+			}
+		}
+	}
+	return nil
+}
+func validDate(input string, now time.Time) bool {
+	d, err := time.ParseInLocation(time.DateOnly, input, now.Location())
+	return err == nil && input >= "2000-01-01" && !d.After(now)
+}
+func validMacro(v *float64, max float64) bool { return v == nil || (*v >= 0 && *v <= max) }
+func (s *server) addMeal(w http.ResponseWriter, r *http.Request) {
+	var m meal
+	if !decode(w, r, 8192, &m) {
+		return
+	}
+	m.Name = strings.TrimSpace(m.Name)
+	if m.Date == "" {
+		m.Date = dayString(s.today())
+	}
+	validSource := m.Source == "manual" || m.Source == "barcode" || m.Source == "label" || m.Source == "plate"
+	if !validDate(m.Date, s.today()) || m.Name == "" || len(m.Name) > 240 || m.Amount <= 0 || m.Amount > 10000 || (m.Unit != "g" && m.Unit != "ml" && m.Unit != "porción") || !validSource || !validMacro(m.Calories, 20000) || !validMacro(m.Protein, 2000) || !validMacro(m.Carbs, 2000) || !validMacro(m.Fat, 2000) || (m.Protein == nil && m.Calories == nil && m.Carbs == nil && m.Fat == nil) || (m.Barcode != "" && !barcodeFormat.MatchString(m.Barcode)) {
+		fail(w, 400, "Ingresá nombre, cantidad y al menos un valor nutricional válido.")
+		return
+	}
+	m.ID = id()
+	if _, err := s.update(func(d *diary) bool { d.Meals = append(d.Meals, m); return true }); err != nil {
+		log.Print(err)
+		fail(w, 500, "No se pudo guardar la comida.")
+		return
+	}
+	write(w, 201, m)
+}
+func (s *server) addSet(w http.ResponseWriter, r *http.Request) {
+	var set series
+	if !decode(w, r, 8192, &set) {
+		return
+	}
+	if set.Date == "" {
+		set.Date = dayString(s.today())
+	}
+	e := s.exercise(set.Day, set.Exercise)
+	if e == nil || !validDate(set.Date, s.today()) || set.Load < 0 || set.Load > 1500 || set.Quantity <= 0 || set.Quantity > 10000 || (e.Unit == "reps" && (set.Quantity > 1000 || set.Quantity != float64(int(set.Quantity)))) || (set.Side != "" && set.Side != "izquierda" && set.Side != "derecha" && set.Side != "ambos") {
+		fail(w, 400, "Revisá el ejercicio, la carga y la cantidad de la serie.")
+		return
+	}
+	set.ID = id()
+	if _, err := s.update(func(d *diary) bool { d.Sets = append(d.Sets, set); return true }); err != nil {
+		log.Print(err)
+		fail(w, 500, "No se pudo guardar la serie.")
+		return
+	}
+	write(w, 201, set)
+}
+func (s *server) remove(w http.ResponseWriter, r *http.Request) {
+	key := r.PathValue("id")
+	found, err := s.update(func(d *diary) bool {
+		if r.PathValue("kind") == "meals" {
+			for i, m := range d.Meals {
+				if m.ID == key {
+					d.Meals = append(d.Meals[:i], d.Meals[i+1:]...)
+					return true
+				}
+			}
+		}
+		if r.PathValue("kind") == "sets" {
+			for i, set := range d.Sets {
+				if set.ID == key {
+					d.Sets = append(d.Sets[:i], d.Sets[i+1:]...)
+					return true
+				}
+			}
+		}
+		return false
+	})
+	if err != nil {
+		log.Print(err)
+		fail(w, 500, "No se pudo eliminar el registro.")
+		return
+	}
+	if !found {
+		fail(w, 404, "El registro ya no existe.")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+func (s *server) routes(token string) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) { write(w, 200, map[string]bool{"ok": true}) })
+	mux.HandleFunc("GET /api/routine", func(w http.ResponseWriter, r *http.Request) { write(w, 200, s.routine) })
+	mux.HandleFunc("GET /api/state", s.state)
+	mux.HandleFunc("POST /api/meals", s.addMeal)
+	mux.HandleFunc("POST /api/sets", s.addSet)
+	mux.HandleFunc("DELETE /api/{kind}/{id}", s.remove)
+	mux.HandleFunc("GET /api/products/{barcode}", s.product)
+	mux.HandleFunc("POST /api/scan", s.scan)
+	mux.HandleFunc("POST /api/chat", s.chat)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if origin := r.Header.Get("Origin"); origin != "" {
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+		}
+		if r.Method == "OPTIONS" {
+			w.WriteHeader(204)
+			return
+		}
+		if r.URL.Path != "/health" && token != "" && subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) != 1 {
+			fail(w, 401, "Ingresá el código de acceso del servidor.")
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
+}
+func main() {
+	addr := env("APP_ADDR", "127.0.0.1:8080")
+	token := os.Getenv("APP_TOKEN")
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if token == "" && host != "localhost" && (net.ParseIP(host) == nil || !net.ParseIP(host).IsLoopback()) {
+		log.Fatal("Configurá APP_TOKEN para habilitar acceso desde otro dispositivo.")
+	}
+	s, err := newServer(env("APP_DB", "data/diario.json"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	srv := &http.Server{Addr: addr, Handler: s.routes(token), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 45 * time.Second, WriteTimeout: 45 * time.Second, IdleTimeout: 60 * time.Second}
+	log.Printf("Entrenamiento en %s", addr)
+	log.Fatal(srv.ListenAndServe())
+}
