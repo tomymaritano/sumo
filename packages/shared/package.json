@@ -9,5 +9,10 @@
   },
   "devDependencies": {
     "typescript": "~6.0.3"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./tailwind-preset": "./tailwind-preset.js",
+    "./tokens.json": "./src/tokens.json"
   }
 }

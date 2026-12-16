@@ -23,7 +23,8 @@
           "microphonePermission": false
         }
       ],
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      "expo-image"
     ],
     "web": {
       "bundler": "metro",
@@ -39,9 +40,7 @@
     },
     "android": {
       "package": "com.tomymaritano.sumo",
-      "permissions": [
-        "CAMERA"
-      ]
+      "permissions": ["CAMERA"]
     }
   }
 }

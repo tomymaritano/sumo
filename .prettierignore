@@ -1,0 +1,8 @@
+node_modules
+dist
+.expo
+.astro
+package-lock.json
+server
+apps/web
+*.md

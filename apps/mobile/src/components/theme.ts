@@ -1,14 +1,6 @@
-// Tokens del sistema de diseño de Sumo.
-export {colors} from '@sumo/shared';
+// Design tokens for JS-side styling (SVG, charts, native props).
+// Layout and components use Tailwind classes from the same tokens.
+import {colors, fontFamilies, radius} from '@sumo/shared';
 
-export const fonts = {
-  regular: 'Inter_400Regular',
-  medium: 'Inter_500Medium',
-  semibold: 'Inter_600SemiBold',
-  bold: 'Inter_700Bold',
-  display: 'SpaceGrotesk_700Bold',
-  displayMedium: 'SpaceGrotesk_500Medium',
-  mono: 'JetBrainsMono_500Medium',
-};
-
-export const radius = {sm: 10, md: 14, lg: 18, xl: 20, pill: 999};
+export {colors, radius};
+export const fonts = fontFamilies;

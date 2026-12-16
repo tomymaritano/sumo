@@ -16,56 +16,138 @@ export function SignIn() {
   const [error, setError] = useState('');
 
   async function run(task: () => Promise<void>) {
-    setBusy(true); setError('');
-    try { await task(); } catch (err) { setError(authMessage(err)); } finally { setBusy(false); }
-  }
-  const sendCode = () => run(async () => {
-    const {error: err} = await supabase!.auth.signInWithOtp({email: email.trim(), options: {shouldCreateUser: true}});
-    if (err) throw err;
-    setSent(true);
-  });
-  const verify = () => run(async () => {
-    const {error: err} = await supabase!.auth.verifyOtp({email: email.trim(), token: code.trim(), type: 'email'});
-    if (err) throw err;
-  });
-  const apple = () => run(async () => {
+    setBusy(true);
+    setError('');
     try {
-      const credential = await AppleAuthentication.signInAsync({requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL]});
-      if (!credential.identityToken) throw new Error('invalid');
-      const {error: err} = await supabase!.auth.signInWithIdToken({provider: 'apple', token: credential.identityToken});
-      if (err) throw err;
+      await task();
     } catch (err) {
-      if ((err as {code?: string}).code === 'ERR_REQUEST_CANCELED') return;
-      throw err;
+      setError(authMessage(err));
+    } finally {
+      setBusy(false);
     }
-  });
+  }
+  const sendCode = () =>
+    run(async () => {
+      const {error: err} = await supabase!.auth.signInWithOtp({
+        email: email.trim(),
+        options: {shouldCreateUser: true},
+      });
+      if (err) throw err;
+      setSent(true);
+    });
+  const verify = () =>
+    run(async () => {
+      const {error: err} = await supabase!.auth.verifyOtp({
+        email: email.trim(),
+        token: code.trim(),
+        type: 'email',
+      });
+      if (err) throw err;
+    });
+  const apple = () =>
+    run(async () => {
+      try {
+        const credential = await AppleAuthentication.signInAsync({
+          requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
+        });
+        if (!credential.identityToken) throw new Error('invalid');
+        const {error: err} = await supabase!.auth.signInWithIdToken({
+          provider: 'apple',
+          token: credential.identityToken,
+        });
+        if (err) throw err;
+      } catch (err) {
+        if ((err as {code?: string}).code === 'ERR_REQUEST_CANCELED') return;
+        throw err;
+      }
+    });
 
-  return <SafeAreaView style={[styles.screen, {justifyContent: 'center'}]}>
-    <View style={[styles.content, {maxWidth: 440, gap: 20}]}>
-      <Logo size={56}/>
-      <View style={{gap: 6}}>
-        <Text accessibilityRole="header" style={styles.heading}>Entrá a Sumo</Text>
-        <Text style={styles.subtitle}>Tu plan, tus comidas y tu progreso quedan guardados en tu cuenta.</Text>
+  return (
+    <SafeAreaView className="flex-1 justify-center bg-surface">
+      <View className="w-full max-w-[440px] gap-5 self-center px-5 py-9">
+        <Logo size={56} />
+        <View className="gap-1.5">
+          <Text accessibilityRole="header" style={styles.heading}>
+            Entrá a Sumo
+          </Text>
+          <Text style={styles.subtitle}>
+            Tu plan, tus comidas y tu progreso quedan guardados en tu cuenta.
+          </Text>
+        </View>
+        {Platform.OS === 'ios' && !sent ? (
+          <>
+            <AppleAuthentication.AppleAuthenticationButton
+              buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+              buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+              cornerRadius={radius.md}
+              style={{height: 52}}
+              onPress={() => void apple()}
+            />
+            <Text style={[styles.small, {textAlign: 'center'}]}>o con tu email</Text>
+          </>
+        ) : null}
+        {!sent ? (
+          <>
+            <Field
+              label="Email"
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              autoComplete="email"
+              keyboardType="email-address"
+              textContentType="emailAddress"
+              inputMode="email"
+              returnKeyType="send"
+              onSubmitEditing={() => looksLikeEmail(email.trim()) && void sendCode()}
+            />
+            <Button
+              label="Enviarme un código"
+              onPress={() => void sendCode()}
+              disabled={busy || !looksLikeEmail(email.trim())}
+            />
+          </>
+        ) : (
+          <>
+            <Text style={styles.body}>
+              Te mandamos un código de 6 dígitos a{' '}
+              <Text style={{fontFamily: fonts.semibold, color: colors.forest}}>{email.trim()}</Text>
+              .
+            </Text>
+            <Field
+              label="Código"
+              value={code}
+              onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
+              keyboardType="number-pad"
+              autoComplete="one-time-code"
+              textContentType="oneTimeCode"
+              inputMode="numeric"
+              returnKeyType="done"
+              onSubmitEditing={() => code.length === 6 && void verify()}
+            />
+            <Button
+              label="Entrar"
+              onPress={() => void verify()}
+              disabled={busy || code.length !== 6}
+            />
+            <Button
+              label="Usar otro email"
+              variant="outline"
+              compact
+              onPress={() => {
+                setSent(false);
+                setCode('');
+                setError('');
+              }}
+              disabled={busy}
+            />
+          </>
+        )}
+        {error ? (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+        ) : null}
       </View>
-      {Platform.OS === 'ios' && !sent ? <>
-        <AppleAuthentication.AppleAuthenticationButton
-          buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-          buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-          cornerRadius={radius.md}
-          style={{height: 52}}
-          onPress={() => void apple()}/>
-        <Text style={[styles.small, {textAlign: 'center'}]}>o con tu email</Text>
-      </> : null}
-      {!sent ? <>
-        <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" inputMode="email" returnKeyType="send" onSubmitEditing={() => looksLikeEmail(email.trim()) && void sendCode()}/>
-        <Button label="Enviarme un código" onPress={() => void sendCode()} disabled={busy || !looksLikeEmail(email.trim())}/>
-      </> : <>
-        <Text style={styles.body}>Te mandamos un código de 6 dígitos a <Text style={{fontFamily: fonts.semibold, color: colors.forest}}>{email.trim()}</Text>.</Text>
-        <Field label="Código" value={code} onChangeText={t => setCode(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" inputMode="numeric" returnKeyType="done" onSubmitEditing={() => code.length === 6 && void verify()}/>
-        <Button label="Entrar" onPress={() => void verify()} disabled={busy || code.length !== 6}/>
-        <Button label="Usar otro email" variant="outline" compact onPress={() => { setSent(false); setCode(''); setError(''); }} disabled={busy}/>
-      </>}
-      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
-    </View>
-  </SafeAreaView>;
+    </SafeAreaView>
+  );
 }
