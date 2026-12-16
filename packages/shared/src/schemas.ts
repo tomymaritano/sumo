@@ -2,27 +2,29 @@
 // Keep the limits in sync: the server stays the source of truth.
 import {z} from 'zod';
 
-/** Parses "12,5" or "12.5" into a number; empty input becomes undefined. */
-const decimal = z.preprocess(
-  (v) => {
-    if (typeof v !== 'string') return v;
-    const t = v.trim().replace(',', '.');
-    return t === '' ? undefined : Number(t);
-  },
-  z.number({error: 'Ingresá un número.'}).finite(),
-);
+/** Reads "12,5" or "12.5" as a number; blank input becomes undefined. */
+const toNumber = (v: unknown) => {
+  if (typeof v !== 'string') return v;
+  const t = v.trim().replace(',', '.');
+  return t === '' ? undefined : Number(t);
+};
 
+const num = () => z.number({error: 'Ingresá un número.'});
+
+/** A required decimal field, refined by `rules`. */
+const decimal = (rules: (n: z.ZodNumber) => z.ZodNumber) => z.preprocess(toNumber, rules(num()));
+
+/** An optional decimal field: blank is fine, anything else must be in range. */
 const optionalRange = (min: number, max: number, msg: string) =>
-  decimal.pipe(z.number().min(min, msg).max(max, msg)).optional();
+  z.preprocess(toNumber, num().min(min, msg).max(max, msg).optional());
 
 export const units = ['g', 'ml', 'porción'] as const;
 
 export const mealSchema = z
   .object({
     name: z.string().trim().min(1, 'Escribí qué comiste.').max(240, 'Usá un nombre más corto.'),
-    amount: decimal.pipe(
-      z
-        .number()
+    amount: decimal((n) =>
+      n
         .gt(0, 'La cantidad tiene que ser mayor a 0.')
         .max(10000, 'La cantidad es demasiado grande.'),
     ),
@@ -44,17 +46,14 @@ export const sides = ['izquierda', 'derecha', 'ambos'] as const;
 /** A set; `unit` comes from the exercise and decides the quantity rules. */
 export const setSchema = (unit: 'reps' | 'm' | 'min') =>
   z.object({
-    load: decimal.pipe(
-      z.number().min(0, 'La carga no puede ser negativa.').max(1500, 'Revisá la carga.'),
-    ),
-    quantity: decimal.pipe(
+    load: decimal((n) => n.min(0, 'La carga no puede ser negativa.').max(1500, 'Revisá la carga.')),
+    quantity: decimal((n) =>
       unit === 'reps'
-        ? z
-            .number()
+        ? n
             .int('Las repeticiones van sin decimales.')
             .gt(0, 'Anotá al menos 1.')
             .max(1000, 'Revisá las repeticiones.')
-        : z.number().gt(0, 'Anotá un valor mayor a 0.').max(10000, 'Revisá el valor.'),
+        : n.gt(0, 'Anotá un valor mayor a 0.').max(10000, 'Revisá el valor.'),
     ),
     side: z.enum(sides).optional(),
   });

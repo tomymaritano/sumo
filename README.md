@@ -107,15 +107,25 @@ Corré npx expo start --lan desde apps/mobile y escaneá el QR con Expo Go compa
 | POST | /api/scan | Analizar una foto en base64. Para platos devuelve además `caloriesMin`, `caloriesMax` y `description` |
 | POST | /api/chat | Consultar progreso |
 
-En server, ejecutá go test -race ./... y go vet ./.... Las pruebas de proveedores externos usan respuestas simuladas. En la raíz, ejecutá npm run typecheck, npm run lint y npm run build. Para el export de la app, corré npx expo export --platform web desde apps/mobile.
+En server, ejecutá go test -race ./... y go vet ./.... Las pruebas de proveedores externos usan respuestas simuladas. En la raíz, ejecutá npm run typecheck, npm run lint, npm run format:check, npm test y npm run build. Para el export de la app, corré npx expo export --platform web desde apps/mobile.
 
 SonarCloud analiza cada PR con análisis automático. La configuración está en .sonarcloud.properties. apps/mobile/src/data/ queda fuera de la detección de duplicados porque es contenido estático del plan, no lógica.
 
 El diario es de un solo usuario y usa un archivo JSON con escritura atómica. Si no fijaste el inicio del plan, la semana se cuenta desde tu primera serie registrada. Cada semana admite un registro; guardar de nuevo lo reemplaza. Este MVP requiere conexión al servidor para guardar cambios. Las cámaras requieren permisos y, en web fuera de localhost, un origen HTTPS.
 
+## UI de la app
+
+- **Estilos:** NativeWind (Tailwind) con `className`. Los colores, radios y fuentes viven en `packages/shared/src/tokens.json` y los comparten la app y el preset de Tailwind. No uses `StyleSheet` ni objetos `style` salvo para valores calculados en tiempo de ejecución.
+- **Componentes base:** `apps/mobile/src/components/ui.tsx` (`T`, `Card`, `Button` con `loading`, `Field` con `error`, `Sheet` arrastrable, `ListItem` animado, `ProgressBar` animada).
+- **Movimiento:** Reanimated 4 y Gesture Handler. Las animaciones responden a acciones (entrar o salir de una lista, abrir una hoja, confirmar) y respetan la preferencia de reducir movimiento del sistema. expo-haptics da la respuesta táctil al tocar, guardar o fallar.
+- **Datos:** TanStack Query en `src/state.tsx`. Las altas y bajas son optimistas y se revierten si el servidor falla.
+- **Formularios:** react-hook-form con los esquemas zod de `@sumo/shared`, que reflejan los límites del servidor.
+- **Listas e imágenes:** FlashList para listas largas, expo-image para las fotos y react-native-keyboard-controller para el teclado.
+- **Formato y pruebas:** `npm run format` (Prettier ordena las clases de Tailwind) y `npm test` (Jest con jest-expo y Testing Library).
+
 ## CI y seguridad
 
-- Cada PR corre la CI (`.github/workflows/ci.yml`). El job de Go corre gofmt, vet y las pruebas con -race. El job de mobile corre typecheck, lint y el export web. El job de web corre astro check y el build. La revisión de dependencias bloquea las que traen vulnerabilidades altas. SonarCloud revisa calidad y duplicación.
+- Cada PR corre la CI (`.github/workflows/ci.yml`). El job de Go corre gofmt, vet y las pruebas con -race. El job de mobile corre typecheck, lint, el chequeo de formato, las pruebas y el export web. El job de web corre astro check y el build. La revisión de dependencias bloquea las que traen vulnerabilidades altas. SonarCloud revisa calidad y duplicación.
 - main está protegida: los cambios entran solo por PR con todos los checks en verde, y no admite force push ni borrado.
 - Las actions están fijadas por SHA y los workflows usan permisos de solo lectura. Dependabot propone actualizaciones semanales. CodeQL y OpenSSF Scorecard corren sobre main.
 - Para reportar vulnerabilidades, seguí [SECURITY.md](SECURITY.md).
