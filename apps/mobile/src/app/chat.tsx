@@ -1,8 +1,10 @@
-import {useRef, useState} from 'react';
-import {Pressable, ScrollView, Text, TextInput, View} from 'react-native';
+import {ComponentRef, useRef, useState} from 'react';
+import {ActivityIndicator, Pressable, ScrollView, TextInput, View} from 'react-native';
+import {KeyboardAvoidingView} from 'react-native-keyboard-controller';
+import {SafeAreaView} from 'react-native-safe-area-context';
 import {Answer, api, message} from '../api';
 import {useDiary} from '../state';
-import {colors, fonts, Heading, Page, styles} from '../components/ui';
+import {Button, Card, colors, cx, Heading, ListItem, PressableScale, T} from '../components/ui';
 import {SendIcon} from '../components/icons';
 
 const prompts = [
@@ -11,169 +13,180 @@ const prompts = [
   '¿Cómo viene mi semana?',
   '¿Qué hago en vez de dominadas si llego cansado?',
 ];
-type Reply = {question: string; response?: Answer; error?: string};
+type Reply = {id: number; question: string; response?: Answer; error?: string};
+
+function Question({text}: Readonly<{text: string}>) {
+  return (
+    <View className="max-w-[82%] self-end rounded-[20px] rounded-br-[6px] bg-forest px-4 py-3">
+      <T className="font-sans-medium text-[17px] leading-[23px] text-warm">{text}</T>
+    </View>
+  );
+}
+
+function Response({response, error}: Readonly<Pick<Reply, 'response' | 'error'>>) {
+  return (
+    <View
+      className={cx(
+        'max-w-[88%] gap-1.5 self-start rounded-[20px] rounded-bl-[6px] p-4',
+        error ? 'border border-border bg-paper' : 'bg-lime',
+      )}
+    >
+      {error ? (
+        <T variant="error">{error}</T>
+      ) : (
+        <>
+          <T
+            accessibilityLiveRegion="polite"
+            className="font-sans-medium text-[17px] leading-[23px] text-forest"
+          >
+            {response?.answer}
+          </T>
+          {response?.mode === 'ai' ? null : (
+            <T variant="small" className="text-xs text-forest">
+              {response?.mode === 'local-fallback'
+                ? 'Respuesta local · el asistente no respondió'
+                : 'Respuesta local'}
+            </T>
+          )}
+        </>
+      )}
+    </View>
+  );
+}
+
+function Prompts({disabled, onPick}: Readonly<{disabled: boolean; onPick: (p: string) => void}>) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
+      {prompts.map((p) => (
+        <PressableScale
+          key={p}
+          accessibilityRole="button"
+          disabled={disabled}
+          onPress={() => onPick(p)}
+          className="min-h-10 justify-center rounded-pill border-[1.5px] border-borderStrong px-3.5"
+        >
+          <T className="font-sans-semibold text-sm text-forest">{p}</T>
+        </PressableScale>
+      ))}
+    </ScrollView>
+  );
+}
 
 /** Chat sobre el historial: preguntas y respuestas en burbujas. */
 export default function Chat() {
-  const {state} = useDiary();
+  const {state, problem, refresh, busy: loading} = useDiary();
   const [question, setQuestion] = useState('');
   const [replies, setReplies] = useState<Reply[]>([]);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const nextId = useRef(0);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+
   async function send(text: string) {
     const q = text.trim();
     if (!q || lock.current) return;
     setQuestion('');
     lock.current = true;
     setBusy(true);
+    // Show the question right away; the answer fills in when it arrives.
+    const id = nextId.current++;
+    setReplies((prev) => [...prev, {id, question: q}]);
+    const settle = (patch: Partial<Reply>) =>
+      setReplies((prev) => prev.map((r) => (r.id === id ? {...r, ...patch} : r)));
     try {
-      const response = await api<Answer>('/chat', 'POST', {question: q});
-      setReplies((prev) => [...prev, {question: q, response}]);
+      settle({response: await api<Answer>('/chat', 'POST', {question: q})});
     } catch (err) {
-      setReplies((prev) => [...prev, {question: q, error: message(err)}]);
+      settle({error: message(err)});
     } finally {
       lock.current = false;
       setBusy(false);
     }
   }
   const disabled = !state || busy;
+  const canSend = !disabled && !!question.trim();
+
   return (
-    <Page>
-      <Heading
-        title="Chat"
-        subtitle={
-          state?.aiEnabled
-            ? 'Preguntá por tu historial. El asistente usa los resúmenes de tu diario.'
-            : 'Preguntá por tu historial. Responde con tus series, comidas y rutina.'
-        }
-      />
-      {replies.length === 0 ? (
+    <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-surface">
+      <KeyboardAvoidingView behavior="padding" automaticOffset className="flex-1">
         <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{gap: 8}}
+          ref={scroll}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          onContentSizeChange={() => scroll.current?.scrollToEnd({animated: true})}
+          contentContainerClassName="w-full max-w-[760px] gap-4 self-center px-5 pb-4 pt-5"
         >
-          {prompts.map((p) => (
-            <Pressable
-              key={p}
-              accessibilityRole="button"
-              disabled={disabled}
-              onPress={() => void send(p)}
-              style={({pressed}) => ({
-                borderWidth: 1.5,
-                borderColor: colors.borderStrong,
-                borderRadius: 999,
-                paddingHorizontal: 14,
-                minHeight: 40,
-                justifyContent: 'center',
-                opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
-              })}
-            >
-              <Text style={{fontFamily: fonts.semibold, fontSize: 14, color: colors.forest}}>
-                {p}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-      ) : null}
-      <View style={{gap: 12}}>
-        {replies.map(({question: q, response, error}, i) => (
-          <View key={i} style={{gap: 12}}>
-            <View
-              style={{
-                alignSelf: 'flex-end',
-                maxWidth: '82%',
-                backgroundColor: colors.forest,
-                borderRadius: 20,
-                borderBottomRightRadius: 6,
-                paddingHorizontal: 16,
-                paddingVertical: 12,
-              }}
-            >
-              <Text
-                style={{fontFamily: fonts.medium, fontSize: 17, lineHeight: 23, color: colors.warm}}
-              >
-                {q}
-              </Text>
-            </View>
-            <View
-              style={{
-                alignSelf: 'flex-start',
-                maxWidth: '88%',
-                backgroundColor: error ? colors.paper : colors.lime,
-                borderWidth: error ? 1 : 0,
-                borderColor: colors.border,
-                borderRadius: 20,
-                borderBottomLeftRadius: 6,
-                padding: 16,
-                gap: 6,
-              }}
-            >
-              {error ? (
-                <Text style={styles.error} accessibilityRole="alert">
-                  {error}
-                </Text>
-              ) : (
-                <>
-                  <Text
-                    accessibilityLiveRegion="polite"
-                    style={{
-                      fontFamily: fonts.medium,
-                      fontSize: 17,
-                      lineHeight: 23,
-                      color: colors.forest,
-                    }}
-                  >
-                    {response?.answer}
-                  </Text>
-                  {response?.mode !== 'ai' ? (
-                    <Text style={[styles.small, {fontSize: 12, color: colors.forest}]}>
-                      {response?.mode === 'local-fallback'
-                        ? 'Respuesta local · el asistente no respondió'
-                        : 'Respuesta local'}
-                    </Text>
-                  ) : null}
-                </>
-              )}
-            </View>
+          <Heading
+            title="Chat"
+            subtitle={
+              state?.aiEnabled
+                ? 'Preguntá por tu historial. El asistente usa los resúmenes de tu diario.'
+                : 'Preguntá por tu historial. Responde con tus series, comidas y rutina.'
+            }
+          />
+          {problem ? (
+            <Card>
+              <T variant="error">{problem}</T>
+              <Button
+                label="Reintentar conexión"
+                onPress={() => void refresh()}
+                variant="outline"
+              />
+            </Card>
+          ) : null}
+          {loading && !state ? (
+            <ActivityIndicator color={colors.forest} accessibilityLabel="Cargando diario" />
+          ) : null}
+          {replies.length === 0 ? (
+            <Prompts disabled={disabled} onPick={(p) => void send(p)} />
+          ) : null}
+          <View className="gap-3">
+            {replies.map((r) => (
+              <ListItem key={r.id} className="gap-3">
+                <Question text={r.question} />
+                {r.response || r.error ? (
+                  <ListItem>
+                    <Response response={r.response} error={r.error} />
+                  </ListItem>
+                ) : null}
+              </ListItem>
+            ))}
+            {busy ? (
+              <ListItem>
+                <T variant="small" accessibilityLiveRegion="polite">
+                  Consultando…
+                </T>
+              </ListItem>
+            ) : null}
           </View>
-        ))}
-        {busy ? (
-          <Text style={styles.small} accessibilityLiveRegion="polite">
-            Consultando…
-          </Text>
-        ) : null}
-      </View>
-      <View style={[styles.row, {gap: 8}]}>
-        <TextInput
-          accessibilityLabel="Tu pregunta"
-          placeholder="Preguntá algo…"
-          placeholderTextColor={colors.muted}
-          value={question}
-          onChangeText={setQuestion}
-          maxLength={600}
-          onSubmitEditing={() => void send(question)}
-          returnKeyType="send"
-          style={[styles.input, {flex: 1}]}
-        />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Enviar pregunta"
-          disabled={disabled || !question.trim()}
-          onPress={() => void send(question)}
-          style={{
-            width: 52,
-            height: 52,
-            borderRadius: 16,
-            backgroundColor: colors.forest,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: disabled || !question.trim() ? 0.5 : 1,
-          }}
-        >
-          <SendIcon />
-        </Pressable>
-      </View>
-    </Page>
+        </ScrollView>
+        <View className="w-full max-w-[760px] flex-row items-center gap-2 self-center border-t border-border bg-surface px-5 py-3">
+          <TextInput
+            accessibilityLabel="Tu pregunta"
+            placeholder="Preguntá algo…"
+            placeholderTextColor={colors.muted}
+            value={question}
+            onChangeText={setQuestion}
+            maxLength={600}
+            onSubmitEditing={() => void send(question)}
+            returnKeyType="send"
+            submitBehavior="submit"
+            className="min-h-[52px] flex-1 rounded-md border border-borderStrong bg-paper px-3.5 py-3 font-sans-medium text-base text-forest"
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Enviar pregunta"
+            accessibilityState={{disabled: !canSend, busy}}
+            disabled={!canSend}
+            onPress={() => void send(question)}
+            className={cx(
+              'h-[52px] w-[52px] items-center justify-center rounded-2xl bg-forest active:opacity-70',
+              !canSend && 'opacity-50',
+            )}
+          >
+            {busy ? <ActivityIndicator color={colors.warm} /> : <SendIcon />}
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

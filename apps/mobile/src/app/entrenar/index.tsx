@@ -1,16 +1,28 @@
-import {Text, View} from 'react-native';
+import {View} from 'react-native';
 import {useDiary} from '../../state';
 import {dias, plan} from '../../data/guia';
-import {
-  Badge,
-  colors,
-  fonts,
-  Heading,
-  LinkButton,
-  LinkRow,
-  Page,
-  styles,
-} from '../../components/ui';
+import {Badge, Card, cx, Heading, LinkButton, LinkRow, Page, Row, T} from '../../components/ui';
+
+/** One segment per plan week: done, current or upcoming. */
+function WeekBar({week, finished}: Readonly<{week: number; finished: boolean}>) {
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityLabel={`Semana ${week} de ${plan.weeks}`}
+      className="flex-row gap-1"
+    >
+      {Array.from({length: plan.weeks}, (_, i) => (
+        <View
+          key={i}
+          className={cx(
+            'h-2 flex-1 rounded',
+            i + 1 < week || finished ? 'bg-lime' : i + 1 === week ? 'bg-warm' : 'bg-[#35553F]',
+          )}
+        />
+      ))}
+    </View>
+  );
+}
 
 /** Semana: el plan de 8 semanas y los cinco días de la rutina. */
 export default function Week() {
@@ -20,70 +32,46 @@ export default function Week() {
   return (
     <Page>
       <Heading title="Tu semana" subtitle={`${plan.name} · Plan de ${plan.weeks} semanas`} />
-      <View style={styles.dark}>
-        <View style={[styles.row, {justifyContent: 'space-between'}]}>
-          <Text style={{fontFamily: fonts.display, fontSize: 22, color: colors.warm}}>
+      <Card tone="dark">
+        <Row className="justify-between">
+          <T className="font-display text-[22px] text-warm">
             {finished ? 'Plan completo' : `Semana ${week} de ${plan.weeks}`}
-          </Text>
+          </T>
           <Badge label="5 días" />
-        </View>
-        <View
-          accessibilityRole="progressbar"
-          accessibilityLabel={`Semana ${week} de ${plan.weeks}`}
-          style={{flexDirection: 'row', gap: 4}}
-        >
-          {Array.from({length: plan.weeks}, (_, i) => (
-            <View
-              key={i}
-              style={{
-                flex: 1,
-                height: 8,
-                borderRadius: 4,
-                backgroundColor:
-                  i + 1 < week || finished ? colors.lime : i + 1 === week ? colors.warm : '#35553F',
-              }}
-            />
-          ))}
-        </View>
-        <Text style={[styles.body, {color: colors.onForest}]}>{plan.minutes}</Text>
-      </View>
+        </Row>
+        <WeekBar week={week} finished={finished} />
+        <T className="text-onForest">{plan.minutes}</T>
+      </Card>
       <View>
         {routine.map((d) => (
           <LinkRow key={d.id} href={`/entrenar/${d.id}`}>
-            <View style={[styles.row, {alignItems: 'flex-start', gap: 14}]}>
-              <Text style={[styles.mono, {width: 40, fontSize: 14, marginTop: 3}]}>
+            <Row className="items-start gap-3.5">
+              <T variant="mono" className="mt-[3px] w-10 text-[14px]">
                 {d.name.slice(0, 3).toUpperCase()}
-              </Text>
-              <View style={{flex: 1, gap: 3}}>
-                <View style={[styles.row, {gap: 8}]}>
-                  <Text style={[styles.title, {fontSize: 17}]}>{d.label}</Text>
+              </T>
+              <View className="flex-1 gap-[3px]">
+                <Row className="gap-2">
+                  <T variant="title" className="text-[17px]">
+                    {d.label}
+                  </T>
                   {d.id === state?.planDay ? <Badge label="Hoy" /> : null}
-                </View>
-                <Text style={styles.small}>{dias[d.id]?.summary ?? d.title}</Text>
+                </Row>
+                <T variant="small">{dias[d.id]?.summary ?? d.title}</T>
               </View>
-            </View>
+            </Row>
           </LinkRow>
         ))}
-        <View
-          style={[
-            styles.row,
-            styles.divider,
-            {
-              justifyContent: 'space-between',
-              paddingVertical: 14,
-              borderBottomWidth: 1,
-              borderBottomColor: colors.border,
-            },
-          ]}
-        >
-          <Text style={[styles.title, {fontSize: 16}]}>Sábado y domingo</Text>
-          <Text style={styles.small}>{plan.weekend}</Text>
-        </View>
+        <Row className="justify-between border-y border-border py-3.5">
+          <T variant="title" className="text-base">
+            Sábado y domingo
+          </T>
+          <T variant="small">{plan.weekend}</T>
+        </Row>
       </View>
-      <View style={{flexDirection: 'row', gap: 10}}>
-        <LinkButton label="Ejercicios" href="/entrenar/ejercicios" style={{flex: 1}} />
-        <LinkButton label="Cargas" href="/entrenar/cargas" variant="soft" style={{flex: 1}} />
-      </View>
+      <Row>
+        <LinkButton label="Ejercicios" href="/entrenar/ejercicios" className="flex-1" />
+        <LinkButton label="Cargas" href="/entrenar/cargas" variant="soft" className="flex-1" />
+      </Row>
       <LinkButton label="Ver calendario" href="/entrenar/calendario" variant="outline" />
     </Page>
   );

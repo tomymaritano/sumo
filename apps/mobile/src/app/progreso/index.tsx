@@ -1,19 +1,25 @@
-import {useRef, useState} from 'react';
-import {Alert, Platform, Pressable, Text, View} from 'react-native';
-import {api, Checkin, decimal, format, Knee, message, Series, State} from '../../api';
-import {useDiary} from '../../state';
+import {useState} from 'react';
+import {Pressable, View} from 'react-native';
+import {Controller, useForm} from 'react-hook-form';
+import {zodResolver} from '@hookform/resolvers/zod';
+import {CheckinForm, checkinSchema, CheckinValues} from '@sumo/shared';
+import {Checkin, format, Knee, message, Series, State} from '../../api';
+import {useDiary, useRemove, useRestartPlan, useSaveCheckin} from '../../state';
 import {plan} from '../../data/guia';
 import {
   Button,
-  colors,
+  Card,
+  cx,
   Field,
-  fonts,
   Heading,
   LinkButton,
   LinkRow,
+  ListItem,
   Page,
-  styles,
+  Row,
+  T,
 } from '../../components/ui';
+import {confirm} from '../../components/confirm';
 
 const knees: [Knee, string][] = [
   ['mejor', 'Mejor'],
@@ -44,13 +50,13 @@ function pressByWeek(state: State) {
     .map(([week, s]) => ({week, load: s.load, reps: s.quantity}));
 }
 
-function PressChart({state}: {state: State}) {
+function PressChart({state}: Readonly<{state: State}>) {
   const points = pressByWeek(state);
   if (points.length === 0)
     return (
-      <Text style={styles.small}>
+      <T variant="small">
         Cuando anotes el press inclinado del lunes, acá vas a ver tu mejor serie de cada semana.
-      </Text>
+      </T>
     );
   const loads = points.map((p) => p.load),
     min = Math.min(...loads),
@@ -62,292 +68,260 @@ function PressChart({state}: {state: State}) {
     <View
       accessibilityRole="image"
       accessibilityLabel={'Press inclinado. ' + label}
-      style={{flexDirection: 'row', gap: 12, height: 170, alignItems: 'flex-end'}}
+      className="h-[170px] flex-row items-end gap-3"
     >
       {points.map((p, i) => (
-        <View key={p.week} style={{flex: 1, gap: 6, justifyContent: 'flex-end', height: '100%'}}>
-          <Text
-            style={{
-              fontFamily: fonts.display,
-              fontSize: 18,
-              textAlign: 'center',
-              color: colors.forest,
-            }}
-          >
-            {format(p.load)} kg
-          </Text>
+        <View key={p.week} className="h-full flex-1 justify-end gap-1.5">
+          <T className="text-center font-display text-lg text-forest">{format(p.load)} kg</T>
           <View
-            style={{
-              height: 36 + (max === min ? 50 : ((p.load - min) / (max - min)) * 70),
-              borderRadius: 8,
-              backgroundColor: i === points.length - 1 ? colors.forest : colors.limeStrong,
-            }}
+            className={cx('rounded-[8px]', i === points.length - 1 ? 'bg-forest' : 'bg-limeStrong')}
+            // Bar height scales with the load.
+            style={{height: 36 + (max === min ? 50 : ((p.load - min) / (max - min)) * 70)}}
           />
-          <Text style={[styles.small, {fontSize: 13, textAlign: 'center'}]}>
+          <T variant="small" className="text-center text-[13px]">
             Sem {p.week} · {format(p.reps)} reps
-          </Text>
+          </T>
         </View>
       ))}
     </View>
   );
 }
 
-/** Formulario semanal. Se vuelve a montar cuando cambia el registro guardado. */
-function WeekForm({
-  current,
-  ready,
-  onSaved,
-}: {
-  current?: Checkin;
-  ready: boolean;
-  onSaved: () => Promise<void>;
-}) {
-  const [weight, setWeight] = useState(current?.weight != null ? String(current.weight) : '');
-  const [waist, setWaist] = useState(current?.waist != null ? String(current.waist) : '');
-  const [knee, setKnee] = useState<Knee | undefined>(current?.knee);
-  const [error, setError] = useState('');
-  const [saved, setSaved] = useState('');
-  const [busy, setBusy] = useState(false);
-  const lock = useRef(false);
-  async function save() {
-    if (lock.current) return;
-    lock.current = true;
-    setBusy(true);
-    setError('');
-    setSaved('');
-    try {
-      const w = weight.trim() ? decimal(weight) : null,
-        c = waist.trim() ? decimal(waist) : null;
-      if (Number.isNaN(w) || Number.isNaN(c)) throw new Error('Usá números, por ejemplo 95,8.');
-      if (w === null && c === null && !knee)
-        throw new Error('Anotá al menos el peso, la cintura o cómo sigue la rodilla.');
-      await api<Checkin>('/checkins', 'POST', {weight: w, waist: c, knee});
-      setSaved('Semana guardada.');
-      await onSaved();
-    } catch (err) {
-      setError(message(err));
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
-  }
+const asText = (n?: number | null) => (n == null ? '' : String(n));
+
+function KneePicker({value, onChange}: Readonly<{value?: Knee; onChange: (k?: Knee) => void}>) {
   return (
-    <View style={{gap: 14}}>
-      <Text accessibilityRole="header" style={styles.title}>
-        Registro de esta semana
-      </Text>
-      <View style={{flexDirection: 'row', gap: 10}}>
-        <Field
-          label="Peso"
-          suffix="kg"
-          hint="Promedio de 3 pesajes"
-          keyboardType="decimal-pad"
-          value={weight}
-          onChangeText={setWeight}
-          placeholder="—"
-        />
-        <Field
-          label="Cintura"
-          suffix="cm"
-          hint="Mismo punto y hora"
-          keyboardType="decimal-pad"
-          value={waist}
-          onChangeText={setWaist}
-          placeholder="—"
-        />
-      </View>
-      <View style={{gap: 6}}>
-        <Text style={styles.label}>Rodilla al día siguiente</Text>
-        <View
-          accessibilityRole="radiogroup"
-          style={{
-            flexDirection: 'row',
-            gap: 4,
-            padding: 4,
-            backgroundColor: '#ECEBE2',
-            borderRadius: 14,
-          }}
-        >
-          {knees.map(([value, label]) => (
+    <View className="gap-1.5">
+      <T variant="label">Rodilla al día siguiente</T>
+      <View accessibilityRole="radiogroup" className="flex-row gap-1 rounded-md bg-[#ECEBE2] p-1">
+        {knees.map(([k, label]) => {
+          const on = value === k;
+          return (
             <Pressable
-              key={value}
+              key={k}
               accessibilityRole="radio"
-              accessibilityState={{checked: knee === value}}
-              onPress={() => setKnee(knee === value ? undefined : value)}
-              style={{
-                flex: 1,
-                minHeight: 44,
-                borderRadius: 10,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: knee === value ? colors.paper : 'transparent',
-              }}
+              accessibilityState={{checked: on}}
+              onPress={() => onChange(on ? undefined : k)}
+              className={cx(
+                'min-h-11 flex-1 items-center justify-center rounded-sm active:opacity-70',
+                on ? 'bg-paper' : 'bg-transparent',
+              )}
             >
-              <Text
-                style={{
-                  fontFamily: knee === value ? fonts.bold : fonts.semibold,
-                  fontSize: 15,
-                  color: colors.forest,
-                }}
+              <T
+                className={cx(
+                  'text-[15px] text-forest',
+                  on ? 'font-sans-bold' : 'font-sans-semibold',
+                )}
               >
                 {label}
-              </Text>
+              </T>
             </Pressable>
-          ))}
-        </View>
+          );
+        })}
       </View>
+    </View>
+  );
+}
+
+/** Formulario semanal. Se vuelve a montar cuando cambia el registro guardado. */
+function WeekForm({current, ready}: Readonly<{current?: Checkin; ready: boolean}>) {
+  const save = useSaveCheckin();
+  const [saved, setSaved] = useState(false);
+  const {control, handleSubmit} = useForm<CheckinForm, unknown, CheckinValues>({
+    resolver: zodResolver(checkinSchema),
+    defaultValues: {
+      weight: asText(current?.weight),
+      waist: asText(current?.waist),
+      knee: current?.knee,
+    },
+  });
+  const submit = handleSubmit((v) => {
+    setSaved(false);
+    save.mutate(
+      {weight: v.weight ?? null, waist: v.waist ?? null, knee: v.knee},
+      {onSuccess: () => setSaved(true)},
+    );
+  });
+  return (
+    <View className="gap-3.5">
+      <T variant="title" accessibilityRole="header">
+        Registro de esta semana
+      </T>
+      <View className="flex-row gap-2.5">
+        <Controller
+          control={control}
+          name="weight"
+          render={({field, fieldState}) => (
+            <Field
+              label="Peso"
+              suffix="kg"
+              hint="Promedio de 3 pesajes"
+              keyboardType="decimal-pad"
+              placeholder="—"
+              value={typeof field.value === 'string' ? field.value : ''}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              ref={field.ref}
+              error={fieldState.error?.message}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="waist"
+          render={({field, fieldState}) => (
+            <Field
+              label="Cintura"
+              suffix="cm"
+              hint="Mismo punto y hora"
+              keyboardType="decimal-pad"
+              placeholder="—"
+              value={typeof field.value === 'string' ? field.value : ''}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              ref={field.ref}
+              error={fieldState.error?.message}
+            />
+          )}
+        />
+      </View>
+      <Controller
+        control={control}
+        name="knee"
+        render={({field}) => <KneePicker value={field.value} onChange={field.onChange} />}
+      />
       <Button
-        label={busy ? 'Guardando…' : current ? 'Actualizar semana' : 'Guardar semana'}
-        disabled={!ready || busy}
-        onPress={() => void save()}
+        label={current ? 'Actualizar semana' : 'Guardar semana'}
+        disabled={!ready}
+        loading={save.isPending}
+        onPress={() => void submit()}
       />
       {saved ? (
-        <Text
+        <T
+          variant="small"
           accessibilityLiveRegion="polite"
-          style={[styles.small, {fontFamily: fonts.semibold, color: colors.forest}]}
+          className="font-sans-semibold text-forest"
         >
-          {saved}
-        </Text>
+          Semana guardada.
+        </T>
       ) : null}
-      {error ? (
-        <Text style={styles.error} accessibilityRole="alert">
-          {error}
-        </Text>
-      ) : null}
+      {save.error ? <T variant="error">{message(save.error)}</T> : null}
+    </View>
+  );
+}
+
+function History({checkins}: Readonly<{checkins: Checkin[]}>) {
+  const remove = useRemove('checkins');
+  if (!checkins.length) return null;
+  return (
+    <View className="gap-2">
+      <T variant="title" accessibilityRole="header">
+        Historial semanal
+      </T>
+      {checkins.map((c) => (
+        <ListItem key={c.id}>
+          <Row className="border-t border-border py-2.5">
+            <T variant="mono" className="w-14">
+              SEM {c.week}
+            </T>
+            <T className="flex-1">
+              {[
+                c.weight != null ? format(c.weight) + ' kg' : null,
+                c.waist != null ? format(c.waist) + ' cm' : null,
+                c.knee ? 'rodilla ' + c.knee : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </T>
+            <Button
+              label="Quitar"
+              variant="outline"
+              compact
+              onPress={() =>
+                confirm(
+                  'Quitar semana',
+                  `¿Quitar el registro de la semana ${c.week}?`,
+                  'Confirmar',
+                  () => remove.mutate(c.id),
+                )
+              }
+            />
+          </Row>
+        </ListItem>
+      ))}
+      {remove.error ? <T variant="error">{message(remove.error)}</T> : null}
     </View>
   );
 }
 
 /** Progreso: diario semanal y mejor serie del press. */
 export default function Progress() {
-  const {state, refresh} = useDiary();
+  const {state} = useDiary();
+  const restart = useRestartPlan();
   const current = state?.checkins.find((c) => c.week === state.week);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const lock = useRef(false);
   const week = Math.min(state?.week ?? 1, plan.weeks);
-
-  async function task(fn: () => Promise<void>) {
-    if (lock.current) return;
-    lock.current = true;
-    setBusy(true);
-    setError('');
-    try {
-      await fn();
-    } catch (err) {
-      setError(message(err));
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
-  }
-  function confirm(title: string, text: string, action: () => void) {
-    if (Platform.OS === 'web') {
-      if (globalThis.confirm(text)) action();
-    } else
-      Alert.alert(title, text, [
-        {text: 'Cancelar', style: 'cancel'},
-        {text: 'Confirmar', style: 'destructive', onPress: action},
-      ]);
-  }
   const history = [...(state?.checkins ?? [])].sort((a, b) => b.week - a.week);
 
   return (
     <Page>
       <Heading title="Progreso" subtitle={`Semana ${week} de ${plan.weeks} · ${plan.name}`} />
-      <View style={[styles.card, {gap: 12}]}>
-        <View style={[styles.row, {justifyContent: 'space-between'}]}>
-          <Text style={styles.eyebrow}>Press inclinado · 1ª serie</Text>
-          <Text style={[styles.small, {fontSize: 13}]}>por mano</Text>
-        </View>
+      <Card className="gap-3">
+        <Row className="justify-between">
+          <T variant="label" className="text-muted">
+            Press inclinado · 1ª serie
+          </T>
+          <T variant="small" className="text-[13px]">
+            por mano
+          </T>
+        </Row>
         {state ? <PressChart state={state} /> : null}
-      </View>
-      <View style={{flexDirection: 'row', gap: 10}}>
+      </Card>
+      <View className="flex-row gap-2.5">
         <LinkButton
           label="Tendencias"
           href="/progreso/tendencias"
           variant="soft"
-          style={{flex: 1}}
+          className="flex-1"
         />
         <LinkButton
           label="Fotos al espejo"
           href="/progreso/espejo"
           variant="soft"
-          style={{flex: 1}}
+          className="flex-1"
         />
       </View>
       <WeekForm
         key={`${state?.week}-${current?.id ?? 'nueva'}`}
         current={current}
         ready={!!state}
-        onSaved={refresh}
       />
-      {error ? (
-        <Text style={styles.error} accessibilityRole="alert">
-          {error}
-        </Text>
-      ) : null}
-      {history.length ? (
-        <View style={{gap: 8}}>
-          <Text accessibilityRole="header" style={styles.title}>
-            Historial semanal
-          </Text>
-          {history.map((c) => (
-            <View key={c.id} style={[styles.row, styles.divider, {paddingVertical: 10}]}>
-              <Text style={[styles.mono, {width: 56}]}>SEM {c.week}</Text>
-              <Text style={[styles.body, {flex: 1}]}>
-                {[
-                  c.weight != null ? format(c.weight) + ' kg' : null,
-                  c.waist != null ? format(c.waist) + ' cm' : null,
-                  c.knee ? 'rodilla ' + c.knee : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Text>
-              <Button
-                label="Quitar"
-                variant="outline"
-                compact
-                disabled={busy}
-                onPress={() =>
-                  confirm(
-                    'Quitar semana',
-                    `¿Quitar el registro de la semana ${c.week}?`,
-                    () =>
-                      void task(async () => {
-                        await api('/checkins/' + c.id, 'DELETE');
-                        await refresh();
-                      }),
-                  )
-                }
-              />
-            </View>
-          ))}
-        </View>
-      ) : null}
+      <History checkins={history} />
       <LinkRow href="/progreso/avances">
-        <Text style={[styles.label, {fontSize: 16}]}>Cuándo ver avances</Text>
+        <T variant="label" className="text-base">
+          Cuándo ver avances
+        </T>
       </LinkRow>
       <LinkRow href="/ajustes" last>
-        <Text style={[styles.label, {fontSize: 16}]}>Ajustes y cuenta</Text>
+        <T variant="label" className="text-base">
+          Ajustes y cuenta
+        </T>
       </LinkRow>
       <Button
         label="Reiniciar el plan desde hoy"
         variant="outline"
         compact
-        disabled={!state || busy}
+        disabled={!state}
+        loading={restart.isPending}
         onPress={() =>
           confirm(
             'Reiniciar plan',
             'La semana 1 empieza hoy. Tus registros se conservan.',
-            () =>
-              void task(async () => {
-                await api('/plan', 'POST', {});
-                await refresh();
-              }),
+            'Confirmar',
+            () => restart.mutate(),
           )
         }
       />
+      {restart.error ? <T variant="error">{message(restart.error)}</T> : null}
     </Page>
   );
 }

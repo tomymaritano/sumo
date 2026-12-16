@@ -1,8 +1,9 @@
 import {useState} from 'react';
-import {LayoutChangeEvent, Text, View} from 'react-native';
+import {LayoutChangeEvent, View} from 'react-native';
 import Svg, {Circle, Line, Path, Text as SvgText} from 'react-native-svg';
 import {format} from '../api';
 import {colors, fonts} from './theme';
+import {cx, T} from './ui';
 
 export type Point = {x: number; y: number};
 
@@ -12,12 +13,12 @@ export function LineChart({
   unit,
   label,
   height = 170,
-}: {
+}: Readonly<{
   points: Point[];
   unit: string;
   label: string;
   height?: number;
-}) {
+}>) {
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(Math.round(e.nativeEvent.layout.width));
   const description =
@@ -54,6 +55,7 @@ export function LineChart({
       accessible
       accessibilityRole="image"
       accessibilityLabel={description}
+      // Height is a prop; the SVG below uses the same value.
       style={{height}}
     >
       {width > 0 ? (
@@ -117,38 +119,30 @@ export function Delta({
   points,
   unit,
   goodWhen,
-}: {
+}: Readonly<{
   points: Point[];
   unit: string;
   goodWhen: 'down' | 'up';
-}) {
+}>) {
   if (points.length < 2)
-    return (
-      <Text style={{fontFamily: fonts.regular, fontSize: 14, color: colors.muted}}>
-        Con dos semanas anotadas vas a ver la diferencia.
-      </Text>
-    );
+    return <T variant="small">Con dos semanas anotadas vas a ver la diferencia.</T>;
   const diff = Math.round((points[points.length - 1].y - points[0].y) * 10) / 10;
   const good = goodWhen === 'down' ? diff < 0 : diff > 0;
   const sign = diff > 0 ? '+' : diff < 0 ? '−' : '';
   return (
-    <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
+    <View className="flex-row items-center gap-2">
       <View
-        style={{
-          backgroundColor: diff === 0 ? colors.track : good ? colors.lime : '#F1E3D3',
-          borderRadius: 999,
-          paddingHorizontal: 10,
-          paddingVertical: 4,
-        }}
+        className={cx(
+          'rounded-pill px-2.5 py-1',
+          diff === 0 ? 'bg-track' : good ? 'bg-lime' : 'bg-[#F1E3D3]',
+        )}
       >
-        <Text style={{fontFamily: fonts.bold, fontSize: 14, color: colors.forest}}>
+        <T className="font-sans-bold text-sm text-forest">
           {sign}
           {format(Math.abs(diff))} {unit}
-        </Text>
+        </T>
       </View>
-      <Text style={{fontFamily: fonts.regular, fontSize: 14, color: colors.muted}}>
-        desde la semana {points[0].x}
-      </Text>
+      <T variant="small">desde la semana {points[0].x}</T>
     </View>
   );
 }

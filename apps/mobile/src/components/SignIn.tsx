@@ -5,29 +5,31 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import {looksLikeEmail} from '@sumo/shared';
 import {authMessage, supabase} from '../auth';
 import {Logo} from './icons';
-import {Button, colors, Field, fonts, radius, styles} from './ui';
+import {Button, Field, radius, T} from './ui';
 
 /** Sign-in: Apple on iOS, and a 6-digit email code everywhere. */
 export function SignIn() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
-  const [busy, setBusy] = useState(false);
+  // Which action is running, so only its button shows a spinner.
+  const [pending, setPending] = useState<'send' | 'verify' | 'apple'>();
+  const busy = pending !== undefined;
   const [error, setError] = useState('');
 
-  async function run(task: () => Promise<void>) {
-    setBusy(true);
+  async function run(action: NonNullable<typeof pending>, task: () => Promise<void>) {
+    setPending(action);
     setError('');
     try {
       await task();
     } catch (err) {
       setError(authMessage(err));
     } finally {
-      setBusy(false);
+      setPending(undefined);
     }
   }
   const sendCode = () =>
-    run(async () => {
+    run('send', async () => {
       const {error: err} = await supabase!.auth.signInWithOtp({
         email: email.trim(),
         options: {shouldCreateUser: true},
@@ -36,7 +38,7 @@ export function SignIn() {
       setSent(true);
     });
   const verify = () =>
-    run(async () => {
+    run('verify', async () => {
       const {error: err} = await supabase!.auth.verifyOtp({
         email: email.trim(),
         token: code.trim(),
@@ -45,7 +47,7 @@ export function SignIn() {
       if (err) throw err;
     });
   const apple = () =>
-    run(async () => {
+    run('apple', async () => {
       try {
         const credential = await AppleAuthentication.signInAsync({
           requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
@@ -67,12 +69,12 @@ export function SignIn() {
       <View className="w-full max-w-[440px] gap-5 self-center px-5 py-9">
         <Logo size={56} />
         <View className="gap-1.5">
-          <Text accessibilityRole="header" style={styles.heading}>
+          <T variant="heading" accessibilityRole="header">
             Entrá a Sumo
-          </Text>
-          <Text style={styles.subtitle}>
+          </T>
+          <T variant="subtitle">
             Tu plan, tus comidas y tu progreso quedan guardados en tu cuenta.
-          </Text>
+          </T>
         </View>
         {Platform.OS === 'ios' && !sent ? (
           <>
@@ -80,10 +82,13 @@ export function SignIn() {
               buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
               buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
               cornerRadius={radius.md}
+              // Native button: no className support, and its style prop is typed.
               style={{height: 52}}
               onPress={() => void apple()}
             />
-            <Text style={[styles.small, {textAlign: 'center'}]}>o con tu email</Text>
+            <T variant="small" className="text-center">
+              o con tu email
+            </T>
           </>
         ) : null}
         {!sent ? (
@@ -103,16 +108,16 @@ export function SignIn() {
             <Button
               label="Enviarme un código"
               onPress={() => void sendCode()}
+              loading={pending === 'send'}
               disabled={busy || !looksLikeEmail(email.trim())}
             />
           </>
         ) : (
           <>
-            <Text style={styles.body}>
+            <T>
               Te mandamos un código de 6 dígitos a{' '}
-              <Text style={{fontFamily: fonts.semibold, color: colors.forest}}>{email.trim()}</Text>
-              .
-            </Text>
+              <Text className="font-sans-semibold text-forest">{email.trim()}</Text>.
+            </T>
             <Field
               label="Código"
               value={code}
@@ -127,6 +132,7 @@ export function SignIn() {
             <Button
               label="Entrar"
               onPress={() => void verify()}
+              loading={pending === 'verify'}
               disabled={busy || code.length !== 6}
             />
             <Button
@@ -142,11 +148,7 @@ export function SignIn() {
             />
           </>
         )}
-        {error ? (
-          <Text accessibilityRole="alert" style={styles.error}>
-            {error}
-          </Text>
-        ) : null}
+        {error ? <T variant="error">{error}</T> : null}
       </View>
     </SafeAreaView>
   );

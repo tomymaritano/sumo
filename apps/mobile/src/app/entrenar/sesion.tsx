@@ -1,40 +1,285 @@
-import {useRef, useState} from 'react';
-import {Alert, Platform, Pressable, Text, View} from 'react-native';
+import {useState} from 'react';
+import {Alert, Platform, Pressable, View} from 'react-native';
 import {router, useLocalSearchParams} from 'expo-router';
-import {api, decimal, Exercise, format, message, Series} from '../../api';
-import {useDiary} from '../../state';
+import {Controller, Resolver, useForm} from 'react-hook-form';
+import {zodResolver} from '@hookform/resolvers/zod';
+import {setSchema, sides, SetValues} from '@sumo/shared';
+import {Day, Exercise, format, message, Series} from '../../api';
+import {useAddSet, useDiary, useRemove} from '../../state';
+import {haptic} from '../../haptics';
 import {fichaFor} from '../../data/guia';
 import {
   Button,
-  colors,
+  Card,
   DayPills,
   Field,
-  fonts,
   Heading,
+  ListItem,
   Page,
+  Row,
   Sheet,
-  styles,
+  T,
 } from '../../components/ui';
 import {CheckIcon} from '../../components/icons';
 
-const sides: [string, string][] = [
+type Side = (typeof sides)[number];
+type SetInput = {load: string; quantity: string; side: '' | Side};
+
+const sideOptions: ['' | Side, string][] = [
   ['', 'Sin lado'],
   ['izquierda', 'Izquierda'],
   ['derecha', 'Derecha'],
   ['ambos', 'Ambos'],
 ];
 
+const unitLabel = (e: Exercise) => (e.unit === 'reps' ? 'reps' : e.unit);
+
+/**
+ * Validates with the shared set schema. An empty load means bodyweight or no
+ * load (0), and "Sin lado" means no side at all.
+ */
+function resolverFor(unit: Exercise['unit']): Resolver<SetInput, unknown, SetValues> {
+  const resolve = zodResolver(setSchema(unit));
+  return (values, context, options) =>
+    resolve(
+      {...values, load: values.load.trim() || '0', side: values.side || undefined},
+      context,
+      options as unknown as Parameters<typeof resolve>[2],
+    ) as unknown as ReturnType<Resolver<SetInput, unknown, SetValues>>;
+}
+
+/** Sheet to log one set (or block) of the selected exercise. */
+function SetSheet({
+  exercise,
+  day,
+  last,
+  onClose,
+}: Readonly<{exercise: Exercise; day: Day; last?: Series; onClose: () => void}>) {
+  const addSet = useAddSet();
+  const {control, handleSubmit} = useForm<SetInput, unknown, SetValues>({
+    resolver: resolverFor(exercise.unit),
+    defaultValues: {
+      load: last?.load ? String(last.load) : '',
+      quantity: last ? String(last.quantity) : '',
+      side: (last?.side as Side | undefined) ?? '',
+    },
+  });
+  const save = handleSubmit(async (v) => {
+    try {
+      await addSet.mutateAsync({
+        day: day.id,
+        exercise: exercise.id,
+        load: v.load,
+        quantity: v.quantity,
+        side: v.side,
+      });
+      onClose();
+    } catch {
+      // The error is shown from addSet.error below.
+    }
+  });
+  const quantityLabel =
+    exercise.unit === 'reps' ? 'Repeticiones' : exercise.unit === 'min' ? 'Minutos' : 'Metros';
+
+  return (
+    <Sheet
+      title={exercise.name}
+      onClose={() => {
+        if (!addSet.isPending) onClose();
+      }}
+    >
+      <T>
+        {exercise.target} · {exercise.note}
+      </T>
+      <Row className="items-start">
+        {exercise.unit !== 'min' ? (
+          <Controller
+            control={control}
+            name="load"
+            render={({field, fieldState}) => (
+              <Field
+                ref={field.ref}
+                label="Carga"
+                suffix="kg"
+                keyboardType="decimal-pad"
+                placeholder="0"
+                value={field.value}
+                onChangeText={field.onChange}
+                onBlur={field.onBlur}
+                error={fieldState.error?.message}
+              />
+            )}
+          />
+        ) : null}
+        <Controller
+          control={control}
+          name="quantity"
+          render={({field, fieldState}) => (
+            <Field
+              ref={field.ref}
+              label={quantityLabel}
+              keyboardType={exercise.unit === 'reps' ? 'number-pad' : 'decimal-pad'}
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              error={fieldState.error?.message}
+            />
+          )}
+        />
+      </Row>
+      {exercise.unit !== 'min' ? (
+        <Controller
+          control={control}
+          name="side"
+          render={({field}) => (
+            <View className="flex-row flex-wrap items-center gap-2">
+              {sideOptions.map(([value, label]) => (
+                <Button
+                  key={label}
+                  label={label}
+                  compact
+                  variant={field.value === value ? 'primary' : 'outline'}
+                  onPress={() => field.onChange(value)}
+                />
+              ))}
+            </View>
+          )}
+        />
+      ) : null}
+      <T variant="small">
+        Para comparar sesiones, anotá la carga siempre igual. En mancuernas, usá kilos por mano. Sin
+        carga o con tu peso, dejá 0.
+      </T>
+      {addSet.error ? <T variant="error">{message(addSet.error)}</T> : null}
+      <Button label="Guardar serie" loading={addSet.isPending} onPress={() => void save()} />
+    </Sheet>
+  );
+}
+
+/** A logged set inside an exercise card; animates in when added. */
+function SetRow({
+  set,
+  index,
+  exercise,
+  disabled,
+  onRemove,
+}: Readonly<{
+  set: Series;
+  index: number;
+  exercise: Exercise;
+  disabled: boolean;
+  onRemove: () => void;
+}>) {
+  const isMain = set.exercise === exercise.id;
+  return (
+    <ListItem>
+      <Row className="min-h-[52px] rounded-md border border-border px-3.5">
+        <T variant="mono" className="w-[22px] text-[15px] text-muted">
+          {index + 1}
+        </T>
+        <T className="flex-1 font-sans-semibold text-[17px] text-forest">
+          {isMain ? '' : 'Alt. · '}
+          {set.load ? format(set.load) + ' kg × ' : ''}
+          {format(set.quantity)} {unitLabel(isMain ? exercise : (exercise.alternative ?? exercise))}
+          {set.side ? ' · ' + set.side : ''}
+        </T>
+        <CheckIcon size={24} />
+        <Button variant="outline" compact label="Quitar" disabled={disabled} onPress={onRemove} />
+      </Row>
+    </ListItem>
+  );
+}
+
+function ExerciseCard({
+  e,
+  last,
+  saved,
+  busy,
+  canLog,
+  onLog,
+  onRemove,
+}: Readonly<{
+  e: Exercise;
+  last?: Series;
+  saved: Series[];
+  busy: boolean;
+  canLog: boolean;
+  onLog: (e: Exercise) => void;
+  onRemove: (s: Series) => void;
+}>) {
+  const ficha = fichaFor(e.id);
+  return (
+    <Card className="gap-2.5">
+      <Row className="items-start">
+        <View className="flex-1 gap-0.5">
+          <T variant="title" className="text-[17px]">
+            {e.name}
+          </T>
+          <T className="font-sans-semibold text-[15px] text-forest">{e.target}</T>
+        </View>
+        {ficha ? (
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={'Técnica de ' + e.name}
+            hitSlop={8}
+            onPress={() => router.push(`/entrenar/ficha/${ficha.id}`)}
+            className="min-h-8 justify-center active:opacity-70"
+          >
+            <T variant="label" className="underline">
+              Técnica
+            </T>
+          </Pressable>
+        ) : null}
+      </Row>
+      <T variant="small">{e.note}</T>
+      {last ? (
+        <T variant="small" className="font-sans-medium">
+          Última vez · {format(last.load)} kg × {format(last.quantity)} {unitLabel(e)}
+          {last.side ? ' · ' + last.side : ''}
+        </T>
+      ) : null}
+      {saved.length ? (
+        <View className="gap-2">
+          {saved.map((s, i) => (
+            <SetRow
+              key={s.id}
+              set={s}
+              index={i}
+              exercise={e}
+              // Optimistic rows have a temporary ID the server doesn't know yet.
+              disabled={busy || s.id.startsWith('tmp-')}
+              onRemove={() => onRemove(s)}
+            />
+          ))}
+        </View>
+      ) : null}
+      <View className="flex-row flex-wrap items-center gap-2">
+        <Button
+          label={e.unit === 'reps' ? 'Anotar serie' : 'Anotar bloque'}
+          compact
+          disabled={!canLog}
+          onPress={() => onLog(e)}
+        />
+        {e.alternative ? (
+          <Button
+            label={e.alternative.name}
+            compact
+            variant="outline"
+            disabled={!canLog}
+            onPress={() => onLog(e.alternative!)}
+          />
+        ) : null}
+      </View>
+    </Card>
+  );
+}
+
 /** Sesión en curso: anotar series, pesos y repeticiones del día elegido. */
 export default function Session() {
   const {dia} = useLocalSearchParams<{dia?: string}>();
-  const {plan, state, refresh} = useDiary();
+  const {plan, state} = useDiary();
+  const remove = useRemove('sets');
   const [selected, setSelected] = useState<Exercise>();
-  const [load, setLoad] = useState('');
-  const [quantity, setQuantity] = useState('');
-  const [side, setSide] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const lock = useRef(false);
   const active =
     plan.find((d) => String(d.id) === dia) ?? plan.find((d) => d.id === state?.planDay) ?? plan[0];
   const today = state?.sets.filter((s) => s.date === state.date && s.day === active?.id) ?? [];
@@ -46,52 +291,9 @@ export default function Session() {
       state?.sets.filter((s) => s.exercise === e.id && (!previous || s.date !== state.date)) ?? []
     );
   }
-  function edit(e: Exercise) {
-    const last = history(e).at(-1);
-    setSelected(e);
-    setError('');
-    setLoad(last?.load ? String(last.load) : '');
-    setQuantity(last ? String(last.quantity) : '');
-    setSide(last?.side ?? '');
-  }
-  async function task(fn: () => Promise<void>) {
-    if (lock.current) return;
-    lock.current = true;
-    setBusy(true);
-    setError('');
-    try {
-      await fn();
-    } catch (err) {
-      setError(message(err));
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
-  }
-  async function save() {
-    if (!selected || !active) return;
-    await task(async () => {
-      const weight = load.trim() ? decimal(load) : 0;
-      const qty = decimal(quantity);
-      if (!Number.isFinite(weight) || !Number.isFinite(qty) || qty <= 0)
-        throw new Error('Completá una cantidad válida y, si corresponde, los kilos.');
-      await api<Series>('/sets', 'POST', {
-        day: active.id,
-        exercise: selected.id,
-        load: weight,
-        quantity: qty,
-        side: side || undefined,
-      });
-      setSelected(undefined);
-      await refresh();
-    });
-  }
-  function remove(s: Series) {
-    const removeSet = () =>
-      void task(async () => {
-        await api('/sets/' + s.id, 'DELETE');
-        await refresh();
-      });
+  function confirmRemove(s: Series) {
+    const removeSet = () => remove.mutate(s.id);
+    haptic.warning();
     if (Platform.OS === 'web') {
       if (globalThis.confirm('¿Eliminar este registro?')) removeSet();
     } else
@@ -100,101 +302,21 @@ export default function Session() {
         {text: 'Eliminar', style: 'destructive', onPress: removeSet},
       ]);
   }
-  function unitLabel(e: Exercise) {
-    return e.unit === 'reps' ? 'reps' : e.unit;
-  }
-
-  function exerciseCard(e: Exercise) {
-    const last = history(e, true).at(-1);
-    const saved = today.filter((s) => s.exercise === e.id || s.exercise === e.alternative?.id);
-    const ficha = fichaFor(e.id);
-    return (
-      <View key={e.id + e.target} style={[styles.card, {gap: 10}]}>
-        <View style={[styles.row, {alignItems: 'flex-start'}]}>
-          <View style={{flex: 1, gap: 2}}>
-            <Text style={[styles.title, {fontSize: 17}]}>{e.name}</Text>
-            <Text style={{fontFamily: fonts.semibold, fontSize: 15, color: colors.forest}}>
-              {e.target}
-            </Text>
-          </View>
-          {ficha ? (
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel={'Técnica de ' + e.name}
-              hitSlop={8}
-              onPress={() => router.push(`/entrenar/ficha/${ficha.id}`)}
-              style={{minHeight: 32, justifyContent: 'center'}}
-            >
-              <Text style={[styles.label, {textDecorationLine: 'underline'}]}>Técnica</Text>
-            </Pressable>
-          ) : null}
-        </View>
-        <Text style={styles.small}>{e.note}</Text>
-        {last ? (
-          <Text style={[styles.small, {fontFamily: fonts.medium}]}>
-            Última vez · {format(last.load)} kg × {format(last.quantity)} {unitLabel(e)}
-            {last.side ? ' · ' + last.side : ''}
-          </Text>
-        ) : null}
-        {saved.length ? (
-          <View style={{gap: 8}}>
-            {saved.map((s, i) => (
-              <View
-                key={s.id}
-                style={[
-                  styles.row,
-                  {
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    borderRadius: 14,
-                    paddingHorizontal: 14,
-                    minHeight: 52,
-                  },
-                ]}
-              >
-                <Text style={[styles.mono, {width: 22, color: colors.muted, fontSize: 15}]}>
-                  {i + 1}
-                </Text>
-                <Text
-                  style={{flex: 1, fontFamily: fonts.semibold, fontSize: 17, color: colors.forest}}
-                >
-                  {s.exercise !== e.id ? 'Alt. · ' : ''}
-                  {s.load ? format(s.load) + ' kg × ' : ''}
-                  {format(s.quantity)} {unitLabel(s.exercise === e.id ? e : (e.alternative ?? e))}
-                  {s.side ? ' · ' + s.side : ''}
-                </Text>
-                <CheckIcon size={24} />
-                <Button
-                  variant="outline"
-                  compact
-                  label="Quitar"
-                  disabled={busy}
-                  onPress={() => remove(s)}
-                />
-              </View>
-            ))}
-          </View>
-        ) : null}
-        <View style={styles.wrap}>
-          <Button
-            label={e.unit === 'reps' ? 'Anotar serie' : 'Anotar bloque'}
-            compact
-            disabled={!state || busy}
-            onPress={() => edit(e)}
-          />
-          {e.alternative ? (
-            <Button
-              label={e.alternative.name}
-              compact
-              variant="outline"
-              disabled={!state || busy}
-              onPress={() => edit(e.alternative!)}
-            />
-          ) : null}
-        </View>
-      </View>
-    );
-  }
+  const card = (e: Exercise) => (
+    <ExerciseCard
+      key={e.id + e.target}
+      e={e}
+      last={history(e, true).at(-1)}
+      saved={today.filter((s) => s.exercise === e.id || s.exercise === e.alternative?.id)}
+      busy={remove.isPending}
+      canLog={!!state && !remove.isPending}
+      onLog={(x) => {
+        remove.reset();
+        setSelected(x);
+      }}
+      onRemove={confirmRemove}
+    />
+  );
 
   return (
     <Page back={active ? {label: active.name, href: `/entrenar/${active.id}`} : undefined}>
@@ -208,104 +330,37 @@ export default function Session() {
         onSelect={(id) => router.setParams({dia: String(id)})}
       />
       {active ? (
-        <View style={{backgroundColor: colors.lime, borderRadius: 18, padding: 16, gap: 4}}>
-          <Text style={{fontFamily: fonts.display, fontSize: 24, color: colors.forest}}>
-            {active.title}
-          </Text>
-          <Text style={{fontFamily: fonts.semibold, fontSize: 15, color: colors.forest}}>
+        <View className="gap-1 rounded-lg bg-lime p-4">
+          <T className="font-display text-[24px] text-forest">{active.title}</T>
+          <T className="font-sans-semibold text-[15px] text-forest">
             {today.length === 0
               ? 'Todavía no anotaste series hoy.'
               : `${today.length} ${today.length === 1 ? 'registro' : 'registros'} en la sesión de hoy.`}
-          </Text>
+          </T>
         </View>
       ) : null}
       {active?.id === 4 ? (
-        <Text style={styles.body}>
-          Semana 1 · Probá la prensa con dos series livianas y en un recorrido sin dolor.
-        </Text>
+        <T>Semana 1 · Probá la prensa con dos series livianas y en un recorrido sin dolor.</T>
       ) : null}
       {active?.id === 2 ? (
-        <Text style={styles.body}>
-          Semana 1 · Dos series de goblet y omití la prensa del martes.
-        </Text>
+        <T>Semana 1 · Dos series de goblet y omití la prensa del martes.</T>
       ) : null}
-      {primary.map(exerciseCard)}
+      {primary.map(card)}
       {extra.length ? (
-        <Text accessibilityRole="header" style={styles.title}>
+        <T variant="title" accessibilityRole="header">
           Extras si tenés tiempo
-        </Text>
+        </T>
       ) : null}
-      {extra.map(exerciseCard)}
-      {error && !selected ? (
-        <Text style={styles.error} accessibilityRole="alert">
-          {error}
-        </Text>
-      ) : null}
-      {selected ? (
-        <Sheet
-          title={selected.name}
-          onClose={() => {
-            if (!lock.current) {
-              setSelected(undefined);
-              setError('');
-            }
-          }}
-        >
-          <Text style={styles.body}>
-            {selected.target} · {selected.note}
-          </Text>
-          <View style={{flexDirection: 'row', gap: 10}}>
-            {selected.unit !== 'min' ? (
-              <Field
-                label="Carga"
-                suffix="kg"
-                keyboardType="decimal-pad"
-                value={load}
-                onChangeText={setLoad}
-                placeholder="0"
-              />
-            ) : null}
-            <Field
-              label={
-                selected.unit === 'reps'
-                  ? 'Repeticiones'
-                  : selected.unit === 'min'
-                    ? 'Minutos'
-                    : 'Metros'
-              }
-              keyboardType={selected.unit === 'reps' ? 'number-pad' : 'decimal-pad'}
-              value={quantity}
-              onChangeText={setQuantity}
-            />
-          </View>
-          {selected.unit !== 'min' ? (
-            <View style={styles.wrap}>
-              {sides.map(([value, label]) => (
-                <Button
-                  key={label}
-                  label={label}
-                  compact
-                  variant={side === value ? 'primary' : 'outline'}
-                  onPress={() => setSide(value)}
-                />
-              ))}
-            </View>
-          ) : null}
-          <Text style={styles.small}>
-            Para comparar sesiones, anotá la carga siempre igual. En mancuernas, usá kilos por mano.
-            Sin carga o con tu peso, dejá 0.
-          </Text>
-          {error ? (
-            <Text style={styles.error} accessibilityRole="alert">
-              {error}
-            </Text>
-          ) : null}
-          <Button
-            label={busy ? 'Guardando…' : 'Guardar serie'}
-            disabled={busy}
-            onPress={() => void save()}
-          />
-        </Sheet>
+      {extra.map(card)}
+      {remove.error && !selected ? <T variant="error">{message(remove.error)}</T> : null}
+      {selected && active ? (
+        <SetSheet
+          key={selected.id}
+          exercise={selected}
+          day={active}
+          last={history(selected).at(-1)}
+          onClose={() => setSelected(undefined)}
+        />
       ) : null}
     </Page>
   );

@@ -1,7 +1,7 @@
-import {Text, View} from 'react-native';
+import {View} from 'react-native';
 import {useDiary} from '../../state';
 import {meta, plan} from '../../data/guia';
-import {colors, fonts, Heading, LinkButton, Page, Section, styles, Tip} from '../../components/ui';
+import {Card, Heading, LinkButton, Page, Section, T, Tip} from '../../components/ui';
 
 /** Objetivo de proteína y cómo leer la tendencia. */
 export default function Goal() {
@@ -9,19 +9,15 @@ export default function Goal() {
   return (
     <Page back={{label: 'Hoy', href: '/'}}>
       <Heading title="Tu objetivo" subtitle={plan.name} />
-      <View style={styles.dark}>
-        <View style={{flexDirection: 'row', alignItems: 'baseline', gap: 12, flexWrap: 'wrap'}}>
-          <Text
-            style={{fontFamily: fonts.display, fontSize: 56, lineHeight: 60, color: colors.lime}}
-          >
+      <Card tone="dark">
+        <View className="flex-row flex-wrap items-baseline gap-3">
+          <T className="font-display text-[56px] leading-[60px] text-lime">
             {state?.goal ?? 160} g
-          </Text>
-          <Text style={{fontFamily: fonts.semibold, fontSize: 17, color: colors.warm}}>
-            de proteína al día
-          </Text>
+          </T>
+          <T className="font-sans-semibold text-[17px] text-warm">de proteína al día</T>
         </View>
-        <Text style={[styles.body, {color: colors.onForest}]}>{meta.example}</Text>
-      </View>
+        <T className="text-onForest">{meta.example}</T>
+      </Card>
       {meta.sections.map((s) => (
         <Section key={s.title} {...s} />
       ))}

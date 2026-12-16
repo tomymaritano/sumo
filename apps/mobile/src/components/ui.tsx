@@ -6,7 +6,6 @@ import {
   PressableProps,
   ScrollView,
   StyleProp,
-  StyleSheet,
   Text,
   TextInput,
   TextInputProps,
@@ -40,68 +39,6 @@ export {colors, fonts, radius};
 /** Joins class names, skipping falsy values. */
 export const cx = (...parts: (string | false | null | undefined)[]) =>
   parts.filter(Boolean).join(' ');
-
-/**
- * @deprecated Use Tailwind classes or the components below. Kept only while
- * screens migrate; remove once nothing imports it.
- */
-export const styles = StyleSheet.create({
-  screen: {flex: 1, backgroundColor: colors.surface},
-  content: {
-    width: '100%',
-    maxWidth: 760,
-    alignSelf: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 36,
-    gap: 16,
-  },
-  heading: {
-    fontFamily: fonts.display,
-    fontSize: 34,
-    lineHeight: 38,
-    letterSpacing: -0.4,
-    color: colors.forest,
-  },
-  subtitle: {fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted},
-  body: {fontFamily: fonts.regular, color: colors.body, fontSize: 15, lineHeight: 22},
-  small: {fontFamily: fonts.regular, color: colors.muted, fontSize: 14, lineHeight: 19},
-  title: {fontFamily: fonts.bold, fontSize: 18, lineHeight: 24, color: colors.forest},
-  label: {fontFamily: fonts.semibold, fontSize: 14, color: colors.forest},
-  eyebrow: {
-    fontFamily: fonts.semibold,
-    color: colors.muted,
-    fontSize: 13,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
-  mono: {fontFamily: fonts.mono, fontSize: 13, color: colors.forest},
-  card: {
-    backgroundColor: colors.paper,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    padding: 16,
-    gap: 8,
-  },
-  dark: {backgroundColor: colors.forest, borderRadius: radius.xl, padding: 18, gap: 10},
-  row: {flexDirection: 'row', alignItems: 'center', gap: 10},
-  wrap: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center'},
-  input: {
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radius.md,
-    backgroundColor: colors.paper,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: colors.forest,
-    fontSize: 16,
-    fontFamily: fonts.medium,
-    minHeight: 52,
-  },
-  error: {fontFamily: fonts.medium, color: colors.warning, fontSize: 14, lineHeight: 20},
-  divider: {borderTopWidth: 1, borderTopColor: colors.border},
-});
 
 // ---------------------------------------------------------------- Typography
 
@@ -461,6 +398,7 @@ export function ProgressBar({
   const animated = useAnimatedStyle(() => ({width: `${width.get() * 100}%`}));
   return (
     <View
+      accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityValue={{min: 0, max: 100, now: Math.round(pct * 100)}}

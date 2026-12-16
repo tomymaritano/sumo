@@ -1,7 +1,6 @@
-import {Text, View} from 'react-native';
 import {State} from '../../api';
 import {useDiary} from '../../state';
-import {Heading, LinkButton, Page, styles} from '../../components/ui';
+import {Card, Heading, LinkButton, Page, T} from '../../components/ui';
 import {Delta, LineChart, Point} from '../../components/LineChart';
 
 const DAY = 86400000;
@@ -37,63 +36,67 @@ export default function Trends() {
     <Page back={{label: 'Progreso', href: '/progreso'}}>
       <Heading title="Tendencias" subtitle="Cómo cambian tus números semana a semana" />
       {empty ? (
-        <View style={[styles.card, {gap: 10}]}>
-          <Text style={styles.title}>Todavía no hay datos</Text>
-          <Text style={styles.body}>
+        <Card className="gap-2.5">
+          <T variant="title">Todavía no hay datos</T>
+          <T>
             Anotá tu peso y cintura una vez por semana, y tus series del lunes. Con dos semanas ya
             se ve la línea.
-          </Text>
+          </T>
           <LinkButton label="Anotar esta semana" href="/progreso" />
-        </View>
+        </Card>
       ) : null}
-      <Card
+      <TrendCard
         title="Peso"
         unit="kg"
         points={weight}
         goodWhen="down"
         hint="Promedio de 3 pesajes en ayunas."
       />
-      <Card
+      <TrendCard
         title="Cintura"
         unit="cm"
         points={waist}
         goodWhen="down"
         hint="Medí siempre en el mismo punto y a la misma hora."
       />
-      <Card
+      <TrendCard
         title="Press inclinado"
         unit="kg"
         points={press}
         goodWhen="up"
         hint="Mejor carga por mano de cada semana."
       />
-      <Text style={styles.small}>
+      <T variant="small">
         El peso sube y baja día a día. Mirá la tendencia de 3 a 4 semanas, no un solo número.
-      </Text>
+      </T>
     </Page>
   );
 }
 
-function Card({
+function TrendCard({
   title,
   unit,
   points,
   goodWhen,
   hint,
-}: {
+}: Readonly<{
   title: string;
   unit: string;
   points: Point[];
   goodWhen: 'up' | 'down';
   hint: string;
-}) {
+}>) {
   if (!points.length) return null;
   return (
-    <View style={[styles.card, {gap: 10}]}>
-      <Text style={styles.eyebrow}>{title}</Text>
+    <Card className="gap-2.5">
+      <T variant="label" className="text-muted">
+        {title}
+      </T>
       <Delta points={points} unit={unit} goodWhen={goodWhen} />
       <LineChart points={points} unit={unit} label={title} />
-      <Text style={[styles.small, {fontSize: 13}]}>{hint}</Text>
-    </View>
+      <T variant="small" className="text-[13px]">
+        {hint}
+      </T>
+    </Card>
   );
 }

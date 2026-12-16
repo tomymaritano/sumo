@@ -1,6 +1,5 @@
-import {Text} from 'react-native';
 import {cargas} from '../../data/guia';
-import {fonts, Heading, Page, Section, styles, Tip} from '../../components/ui';
+import {Heading, Page, Section, T, Tip} from '../../components/ui';
 
 /** Guía para progresar en cargas cuidando la rodilla. */
 export default function Loads() {
@@ -13,7 +12,7 @@ export default function Loads() {
       <Tip {...cargas.highlight} tone="dark" />
       <Section {...rest} />
       <Tip {...cargas.knee} />
-      <Text style={[styles.body, {fontFamily: fonts.bold}]}>{cargas.urgent}</Text>
+      <T className="font-sans-bold">{cargas.urgent}</T>
     </Page>
   );
 }

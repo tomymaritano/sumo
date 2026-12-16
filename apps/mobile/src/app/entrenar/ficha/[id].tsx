@@ -1,19 +1,19 @@
-import {Text, View} from 'react-native';
+import {View} from 'react-native';
 import {useLocalSearchParams} from 'expo-router';
 import {fichas} from '../../../data/guia';
-import {colors, Heading, LinkButton, Page, styles, Tip} from '../../../components/ui';
+import {Card, cx, Heading, LinkButton, Page, Row, T, Tip} from '../../../components/ui';
 
-function Muscle({color, title, body}: {color: string; title: string; body: string}) {
+function Muscle({swatch, title, body}: Readonly<{swatch: string; title: string; body: string}>) {
   return (
-    <View style={[styles.row, {alignItems: 'flex-start'}]}>
-      <View
-        style={{width: 14, height: 14, borderRadius: 4, backgroundColor: color, marginTop: 3}}
-      />
-      <View style={{flex: 1, gap: 2}}>
-        <Text style={[styles.mono, {fontSize: 12, color: colors.muted}]}>{title}</Text>
-        <Text style={styles.body}>{body}</Text>
+    <Row className="items-start">
+      <View className={cx('mt-[3px] h-3.5 w-3.5 rounded', swatch)} />
+      <View className="flex-1 gap-0.5">
+        <T variant="mono" className="text-[12px] text-muted">
+          {title}
+        </T>
+        <T>{body}</T>
       </View>
-    </View>
+    </Row>
   );
 }
 
@@ -25,45 +25,36 @@ export default function Ficha() {
   if (!f)
     return (
       <Page back={{label: 'Ejercicios', href: '/entrenar/ejercicios'}}>
-        <Text style={styles.body}>No encontramos esa ficha.</Text>
+        <T>No encontramos esa ficha.</T>
       </Page>
     );
   const next = fichas[(index + 1) % fichas.length];
   return (
     <Page back={{label: 'Volver', href: '/entrenar/ejercicios'}}>
       <Heading title={f.name} subtitle={`Ficha ${f.id} · ${f.days} · ${f.target}`} />
-      <View style={{gap: 12}}>
+      <View className="gap-3">
         {f.steps.map((step, i) => (
-          <View key={i} style={[styles.row, {alignItems: 'flex-start', gap: 12}]}>
-            <View
-              style={{
-                width: 26,
-                height: 26,
-                borderRadius: 8,
-                backgroundColor: colors.limeSoft,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Text style={styles.label}>{i + 1}</Text>
+          <Row key={i} className="items-start gap-3">
+            <View className="h-[26px] w-[26px] items-center justify-center rounded-[8px] bg-limeSoft">
+              <T variant="label">{i + 1}</T>
             </View>
-            <Text style={[styles.body, {flex: 1}]}>{step}</Text>
-          </View>
+            <T className="flex-1">{step}</T>
+          </Row>
         ))}
       </View>
-      <View style={[styles.card, {gap: 14}]}>
-        <Muscle color={colors.forest} title="ZONA PRINCIPAL" body={f.primary} />
-        <Muscle color={colors.limeStrong} title="TAMBIÉN TRABAJA" body={f.secondary} />
-      </View>
+      <Card className="gap-3.5">
+        <Muscle swatch="bg-forest" title="ZONA PRINCIPAL" body={f.primary} />
+        <Muscle swatch="bg-limeStrong" title="TAMBIÉN TRABAJA" body={f.secondary} />
+      </Card>
       <Tip title="Técnica" body={f.tip} />
-      <View style={{flexDirection: 'row', gap: 10}}>
-        <LinkButton label="Índice" href="/entrenar/ejercicios" variant="soft" style={{flex: 1}} />
+      <Row>
+        <LinkButton label="Índice" href="/entrenar/ejercicios" variant="soft" className="flex-1" />
         <LinkButton
           label={`Siguiente · ${next.id}`}
           href={`/entrenar/ficha/${next.id}`}
-          style={{flex: 1}}
+          className="flex-1"
         />
-      </View>
+      </Row>
     </Page>
   );
 }

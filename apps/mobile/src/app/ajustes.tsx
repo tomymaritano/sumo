@@ -1,59 +1,43 @@
-import {useState} from 'react';
-import {Alert, Linking, Platform, Text, View} from 'react-native';
+import {Linking} from 'react-native';
 import Constants from 'expo-constants';
+import {useMutation} from '@tanstack/react-query';
 import {trimTrailingSlashes} from '@sumo/shared';
 import {api, message} from '../api';
 import {supabase, useAuth} from '../auth';
-import {Button, Heading, Page, styles} from '../components/ui';
+import {haptic} from '../haptics';
+import {Button, Card, Heading, Page, T} from '../components/ui';
+import {confirm} from '../components/confirm';
 
 const web = trimTrailingSlashes(process.env.EXPO_PUBLIC_WEB_URL || 'https://sumo-web.vercel.app');
 
-function confirm(title: string, text: string, action: () => void) {
-  if (Platform.OS === 'web') {
-    if (globalThis.confirm(text)) action();
-  } else
-    Alert.alert(title, text, [
-      {text: 'Cancelar', style: 'cancel'},
-      {text: 'Eliminar', style: 'destructive', onPress: action},
-    ]);
-}
-
 export default function Settings() {
   const {enabled, session} = useAuth();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-
-  async function deleteAccount() {
-    setBusy(true);
-    setError('');
-    try {
+  const remove = useMutation({
+    mutationFn: async () => {
       await api('/account', 'DELETE');
       await supabase?.auth.signOut();
-    } catch (err) {
-      setError(message(err));
-    } finally {
-      setBusy(false);
-    }
-  }
+    },
+    onError: () => haptic.error(),
+  });
 
   return (
     <Page back={{label: 'Progreso', href: '/progreso'}}>
       <Heading title="Ajustes" />
       {enabled ? (
-        <View style={[styles.card, {gap: 12}]}>
-          <Text style={styles.title}>Cuenta</Text>
-          <Text style={styles.body}>{session?.user.email ?? 'Sesión con Apple'}</Text>
+        <Card className="gap-3">
+          <T variant="title">Cuenta</T>
+          <T>{session?.user.email ?? 'Sesión con Apple'}</T>
           <Button
             label="Cerrar sesión"
             variant="outline"
             compact
-            disabled={busy}
+            disabled={remove.isPending}
             onPress={() => void supabase?.auth.signOut()}
           />
-        </View>
+        </Card>
       ) : null}
-      <View style={[styles.card, {gap: 12}]}>
-        <Text style={styles.title}>Ayuda y privacidad</Text>
+      <Card className="gap-3">
+        <T variant="title">Ayuda y privacidad</T>
         <Button
           label="Política de privacidad"
           variant="soft"
@@ -66,36 +50,33 @@ export default function Settings() {
           compact
           onPress={() => void Linking.openURL(web + '/soporte')}
         />
-      </View>
-      <View style={[styles.card, {gap: 12}]}>
-        <Text style={styles.title}>Eliminar cuenta</Text>
-        <Text style={styles.body}>
+      </Card>
+      <Card className="gap-3">
+        <T variant="title">Eliminar cuenta</T>
+        <T>
           {enabled
             ? 'Se borran tu cuenta y todos tus registros del servidor. Las fotos al espejo siguen en este teléfono hasta que desinstales la app. No se puede deshacer.'
             : 'Se borran todos los registros de este servidor. No se puede deshacer.'}
-        </Text>
+        </T>
         <Button
           label={enabled ? 'Eliminar mi cuenta' : 'Borrar mis registros'}
           variant="outline"
           compact
-          disabled={busy}
+          loading={remove.isPending}
           onPress={() =>
             confirm(
               'Eliminar cuenta',
               'Se borran tu cuenta y todos tus registros. No se puede deshacer.',
-              () => void deleteAccount(),
+              'Eliminar',
+              () => remove.mutate(),
             )
           }
         />
-        {error ? (
-          <Text accessibilityRole="alert" style={styles.error}>
-            {error}
-          </Text>
-        ) : null}
-      </View>
-      <Text style={[styles.small, {textAlign: 'center'}]}>
+        {remove.error ? <T variant="error">{message(remove.error)}</T> : null}
+      </Card>
+      <T variant="small" className="text-center">
         Sumo {Constants.expoConfig?.version ?? ''}
-      </Text>
+      </T>
     </Page>
   );
 }
