@@ -1,0 +1,40 @@
+:root {
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --measure: 64ch;
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--surface); color: var(--body); font: 400 1.0625rem/1.6 var(--font-body); -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+main { flex: 1; }
+h1, h2, h3 { font-family: var(--font-display); color: var(--forestDeep); line-height: 1.05; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: var(--measure); text-wrap: pretty; }
+a { color: var(--forest); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--limeStrong); outline-offset: 3px; border-radius: 4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip { position: absolute; left: 1rem; top: -3rem; background: var(--forest); color: var(--paper); padding: 0.5rem 1rem; border-radius: 8px; z-index: 10; }
+.skip:focus { top: 1rem; }
+
+.wrap { width: min(72rem, 100% - 2.5rem); margin-inline: auto; }
+
+.site-header, .site-footer { width: min(72rem, 100% - 2.5rem); margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.site-header { padding: 1.25rem 0; }
+.brand { display: inline-flex; align-items: center; gap: 0.6rem; font: 700 1.25rem/1 var(--font-display); color: var(--forestDeep); text-decoration: none; }
+.site-header nav, .site-footer nav { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+.site-header nav a { text-decoration: none; color: var(--body); font-weight: 600; font-size: 0.9375rem; }
+.site-header nav a[aria-current='page'], .site-header nav a:hover { color: var(--forest); text-decoration: underline; }
+.site-footer { border-top: 1px solid var(--border); padding: 2rem 0 2.5rem; margin-top: 5rem; font-size: 0.9375rem; color: var(--muted); }
+
+/* Long-form pages: privacy, terms, support. */
+.doc { width: min(44rem, 100% - 2.5rem); margin: 3rem auto 0; }
+.doc h1 { font-size: clamp(2.25rem, 5vw, 3.25rem); margin-bottom: 0.75rem; }
+.doc .updated { color: var(--muted); font-size: 0.9375rem; margin-bottom: 2.5rem; }
+.doc h2 { font-size: 1.5rem; margin: 2.5rem 0 0.75rem; }
+.doc p + p, .doc ul + p, .doc p + ul { margin-top: 0.9rem; }
+.doc ul { padding-left: 1.25rem; max-width: var(--measure); }
+.doc li + li { margin-top: 0.4rem; }
+.doc table { border-collapse: collapse; width: 100%; margin-top: 1rem; font-size: 0.9375rem; }
+.doc th, .doc td { text-align: left; vertical-align: top; padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--border); }
+.doc th { font-weight: 600; color: var(--forestDeep); }

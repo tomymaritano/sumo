@@ -1,12 +1,13 @@
 import Svg, {Circle, Path, Rect} from 'react-native-svg';
 import {colors} from './theme';
+import {logoPaths} from '@sumo/shared';
 
 /** Marca de Sumo: pesa rusa sobre fondo redondeado. */
 export function Logo({size = 40, bg = colors.forest, fg = colors.lime}: {size?: number; bg?: string; fg?: string}) {
   return <Svg width={size} height={size} viewBox="0 0 96 96" accessibilityLabel="Sumo">
     <Rect width={96} height={96} rx={24} fill={bg}/>
-    <Path d="M31 49V28a9 9 0 0 1 9-9h16a9 9 0 0 1 9 9v21" fill="none" stroke={fg} strokeWidth={7.5} strokeLinejoin="round"/>
-    <Path d="M30.6 80A25 25 0 1 1 65.4 80Z" fill={fg}/>
+    <Path d={logoPaths.handle} fill="none" stroke={fg} strokeWidth={7.5} strokeLinejoin="round"/>
+    <Path d={logoPaths.body} fill={fg}/>
   </Svg>;
 }
 

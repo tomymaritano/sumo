@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import {site} from '../site';
+---
+<Base title="Soporte" description="Cómo pedir ayuda o reportar un problema con Sumo.">
+  <article class="doc">
+    <h1>Soporte</h1>
+    <p class="updated">Respondemos en unos días hábiles.</p>
+
+    <h2>Reportar un problema</h2>
+    <p>Abrí un pedido en <a href={site.issues}>GitHub Issues</a> con lo que hiciste, lo que esperabas y lo que pasó. Si podés, sumá el modelo del teléfono y la versión de la app, que está en Ajustes.</p>
+    {site.contactEmail && <p>Si preferís no usar GitHub, escribinos a <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.</p>}
+
+    <h2>Problemas de seguridad</h2>
+    <p>No los publiques en un pedido abierto. Reportalos en privado desde <a href={`${site.repo}/security/advisories/new`}>el aviso de seguridad de GitHub</a>.</p>
+
+    <h2>Borrar tu cuenta</h2>
+    <p>Entrá en Ajustes y elegí «Eliminar cuenta». Se borran tu cuenta y todos tus registros. Más detalles en la <a href="/privacidad">política de privacidad</a>.</p>
+  </article>
+</Base>

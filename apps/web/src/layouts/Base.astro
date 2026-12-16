@@ -1,0 +1,60 @@
+---
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/space-grotesk/500.css';
+import '@fontsource/space-grotesk/700.css';
+import '../styles/global.css';
+import {colors} from '@sumo/shared';
+import Logo from '../components/Logo.astro';
+
+interface Props {
+  title: string;
+  description: string;
+}
+const {title, description} = Astro.props;
+const fullTitle = title === 'Sumo' ? 'Sumo: plan de fuerza, comidas y progreso' : `${title} · Sumo`;
+const vars = Object.entries(colors).map(([k, v]) => `--${k}:${v}`).join(';');
+import {site} from '../site';
+const repo = site.repo;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const nav = [
+  {href: '/privacidad', label: 'Privacidad'},
+  {href: '/soporte', label: 'Soporte'},
+];
+---
+<!doctype html>
+<html lang="es-AR" style={vars}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content={colors.forest} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+  </head>
+  <body>
+    <a class="skip" href="#contenido">Ir al contenido</a>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Sumo, inicio"><Logo size={36} /><span>Sumo</span></a>
+      <nav aria-label="Principal">
+        {nav.map((item) => <a href={item.href} aria-current={path === item.href ? 'page' : undefined}>{item.label}</a>)}
+        <a href={repo}>Código</a>
+      </nav>
+    </header>
+    <main id="contenido"><slot /></main>
+    <footer class="site-footer">
+      <p>Sumo es software libre con licencia MIT.</p>
+      <nav aria-label="Legal">
+        <a href="/privacidad">Política de privacidad</a>
+        <a href="/terminos">Términos de uso</a>
+        <a href="/soporte">Soporte</a>
+        <a href={repo}>GitHub</a>
+      </nav>
+    </footer>
+  </body>
+</html>

@@ -11,9 +11,20 @@ La app tiene cuatro pestañas:
 - **Progreso**: la mejor serie del press inclinado por semana y el registro semanal de peso, cintura y rodilla. «Tendencias» grafica peso, cintura y press por semana. «Fotos al espejo» guía frente, perfil y espalda con una silueta, una foto por pose y semana, y «Comparar» las pone lado a lado. Las fotos se guardan solo en el teléfono, en la carpeta de documentos de la app, y nunca se suben al servidor. En la web quedan en memoria. «Cuándo ver avances» marca la etapa actual del plan.
 - **Chat**: preguntas sobre tu historial con respuestas en burbujas.
 
-El contenido de las fichas, la guía de cargas, el objetivo y los avances está en `mobile/src/data/guia.ts`. Las fotos y los mapas musculares del PDF no se incluyen.
+El contenido de las fichas, la guía de cargas, el objetivo y los avances está en `apps/mobile/src/data/guia.ts`. Las fotos y los mapas musculares del PDF no se incluyen.
 
 ## Arranque en la computadora
+
+## Estructura
+
+| Carpeta | Contenido |
+| --- | --- |
+| apps/mobile | App en Expo para iOS, Android y web |
+| apps/web | Web de marketing en Astro: inicio, privacidad, términos y soporte |
+| packages/shared | Tipos de la API y colores de la marca, compartidos por la app y la web |
+| server | API en Go |
+
+Las partes en JavaScript usan npm workspaces y comparten un solo package-lock.json en la raíz. El servidor en Go queda aparte.
 
 Requisitos: Node.js 22 LTS o posterior, npm y Go 1.22 o posterior.
 
@@ -22,13 +33,14 @@ Requisitos: Node.js 22 LTS o posterior, npm y Go 1.22 o posterior.
 
 En otra terminal, desde la raíz del proyecto:
 
-    cd mobile
     npm ci
-    npm run web
+    npm run mobile
+
+Para la web de marketing, corré npm run web y abrí http://localhost:4321.
 
 Abrí la URL que indica Expo. La app se conecta a http://127.0.0.1:8080. El servidor crea server/data/diario.json al guardar el primer registro. Respaldá ese archivo para conservar el historial.
 
-Después de cada git pull, volvé a correr npm ci en mobile. La app suma dependencias nativas, como react-native-svg y expo-file-system, y un node_modules viejo rompe el bundle.
+Después de cada git pull, volvé a correr npm ci en la raíz. La app suma dependencias nativas, como react-native-svg y expo-file-system, y un node_modules viejo rompe el bundle.
 
 ## Variables del servidor
 
@@ -51,12 +63,12 @@ Conectá el celular y la computadora a la misma Wi-Fi privada. Iniciá Go con un
     cd server
     APP_ADDR=0.0.0.0:8080 APP_TOKEN='reemplazar-por-codigo-largo' go run .
 
-En mobile/.env.local, configurá la IP local de tu computadora y el mismo código:
+En apps/mobile/.env.local, configurá la IP local de tu computadora y el mismo código:
 
     EXPO_PUBLIC_API_URL=http://192.168.1.10:8080
     EXPO_PUBLIC_APP_TOKEN=reemplazar-por-codigo-largo
 
-Corré npx expo start --lan desde mobile y escaneá el QR con Expo Go compatible con SDK 58. Serví la API por HTTPS si la probás fuera de localhost o de tu red privada. El código EXPO_PUBLIC_APP_TOKEN queda accesible al cliente y solo sirve como acceso del prototipo. La clave de OpenAI se configura exclusivamente en Go.
+Corré npx expo start --lan desde apps/mobile y escaneá el QR con Expo Go compatible con SDK 58. Serví la API por HTTPS si la probás fuera de localhost o de tu red privada. El código EXPO_PUBLIC_APP_TOKEN queda accesible al cliente y solo sirve como acceso del prototipo. La clave de OpenAI se configura exclusivamente en Go.
 
 ## Comidas y fotos
 
@@ -88,19 +100,23 @@ Corré npx expo start --lan desde mobile y escaneá el QR con Expo Go compatible
 | POST | /api/scan | Analizar una foto en base64. Para platos devuelve además `caloriesMin`, `caloriesMax` y `description` |
 | POST | /api/chat | Consultar progreso |
 
-En server, ejecutá go test -race ./... y go vet ./.... Las pruebas de proveedores externos usan respuestas simuladas. En mobile, ejecutá npm run typecheck, npm run lint y npx expo export --platform web.
+En server, ejecutá go test -race ./... y go vet ./.... Las pruebas de proveedores externos usan respuestas simuladas. En la raíz, ejecutá npm run typecheck, npm run lint y npm run build. Para el export de la app, corré npx expo export --platform web desde apps/mobile.
 
-SonarCloud analiza cada PR con análisis automático. La configuración está en .sonarcloud.properties. mobile/src/data/ queda fuera de la detección de duplicados porque es contenido estático del plan, no lógica.
+SonarCloud analiza cada PR con análisis automático. La configuración está en .sonarcloud.properties. apps/mobile/src/data/ queda fuera de la detección de duplicados porque es contenido estático del plan, no lógica.
 
 El diario es de un solo usuario y usa un archivo JSON con escritura atómica. Si no fijaste el inicio del plan, la semana se cuenta desde tu primera serie registrada. Cada semana admite un registro; guardar de nuevo lo reemplaza. Este MVP requiere conexión al servidor para guardar cambios. Las cámaras requieren permisos y, en web fuera de localhost, un origen HTTPS.
 
 ## CI y seguridad
 
-- Cada PR corre la CI (`.github/workflows/ci.yml`). El job de Go corre gofmt, vet y las pruebas con -race. El job de mobile corre typecheck, lint y el export web. La revisión de dependencias bloquea las que traen vulnerabilidades altas. SonarCloud revisa calidad y duplicación.
+- Cada PR corre la CI (`.github/workflows/ci.yml`). El job de Go corre gofmt, vet y las pruebas con -race. El job de mobile corre typecheck, lint y el export web. El job de web corre astro check y el build. La revisión de dependencias bloquea las que traen vulnerabilidades altas. SonarCloud revisa calidad y duplicación.
 - main está protegida: los cambios entran solo por PR con todos los checks en verde, y no admite force push ni borrado.
 - Las actions están fijadas por SHA y los workflows usan permisos de solo lectura. Dependabot propone actualizaciones semanales. CodeQL y OpenSSF Scorecard corren sobre main.
 - Para reportar vulnerabilidades, seguí [SECURITY.md](SECURITY.md).
 
+## Web de marketing en Vercel
+
+En Vercel, importá el repositorio y configurá Root Directory en apps/web. Vercel detecta Astro y los npm workspaces. Cuando tengas el dominio, definí SITE_URL en las variables del proyecto. Antes de publicar en las tiendas, completá contactEmail en apps/web/src/site.ts.
+
 ## Licencia
 
-Sumo se distribuye bajo la [licencia MIT](LICENSE). El código base de Expo conserva su [aviso de licencia](mobile/LICENSE).
+Sumo se distribuye bajo la [licencia MIT](LICENSE). El código base de Expo conserva su [aviso de licencia](apps/mobile/LICENSE).

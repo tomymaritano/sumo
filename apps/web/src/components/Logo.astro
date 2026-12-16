@@ -1,0 +1,10 @@
+---
+import {colors, logoPaths} from '@sumo/shared';
+interface Props { size?: number }
+const {size = 40} = Astro.props;
+---
+<svg width={size} height={size} viewBox="0 0 96 96" aria-hidden="true">
+  <rect width="96" height="96" rx="24" fill={colors.forest} />
+  <path d={logoPaths.handle} fill="none" stroke={colors.lime} stroke-width="7.5" stroke-linejoin="round" />
+  <path d={logoPaths.body} fill={colors.lime} />
+</svg>
