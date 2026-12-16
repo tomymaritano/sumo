@@ -201,6 +201,10 @@ func (s *server) scan(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "Usá una foto JPEG, PNG o WebP.")
 		return
 	}
+	if !s.aiLimit.allow(userFrom(r.Context()), s.today()) {
+		fail(w, 429, "Llegaste al límite de análisis con IA de hoy. Podés cargar la comida a mano.")
+		return
+	}
 	fields := map[string]any{}
 	for _, k := range []string{"calories", "protein", "carbs", "fat"} {
 		fields[k] = map[string]any{"type": []string{"number", "null"}}
