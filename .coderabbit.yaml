@@ -8,7 +8,7 @@ reviews:
   review_status: true
   path_filters:
     # Static plan content and generated lockfiles add noise, not review value.
-    - '!mobile/src/data/**'
+    - '!**/mobile/src/data/**'
     - '!**/package-lock.json'
     - '!server/go.sum'
   auto_review:
