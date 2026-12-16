@@ -296,7 +296,7 @@ export default function Progress() {
       </LinkRow>
       <LinkRow href="/ajustes" last>
         <T variant="label" className="text-base">
-          Ajustes y cuenta
+          Tu perfil y ajustes
         </T>
       </LinkRow>
       <Button

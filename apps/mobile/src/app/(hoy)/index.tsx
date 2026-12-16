@@ -21,10 +21,11 @@ import {
   ChevronRight,
   PlateIcon,
   SearchIcon,
-  SettingsIcon,
   TrashIcon,
 } from '../../components/icons';
 import {EmptyState, useCountUp} from '../../components/feedback';
+import {Avatar, displayName} from '../../components/Avatar';
+import {useAuth} from '../../auth';
 import {MealEditor, macroKeys} from '../../components/hoy-meal-editor';
 import {BarcodePanel, EstimatePanel, PhotoKind, PhotoPanel} from '../../components/hoy-scan';
 import {blankFood, useTask} from '../../components/hoy-task';
@@ -66,6 +67,8 @@ function proteinStatus(loaded: boolean, left: number, unknown: number) {
 /** Hoy: protein so far, ways to log a meal and today's meals. */
 export default function Today() {
   const {state} = useDiary();
+  const {enabled, session} = useAuth();
+  const profileName = enabled ? displayName(session) : '';
   const task = useTask();
   const addMeal = useAddMeal();
   const removeMeal = useRemove('meals');
@@ -129,12 +132,12 @@ export default function Today() {
         <Heading title="Hoy" subtitle={dateLabel(state?.date)} />
         <Pressable
           accessibilityRole="link"
-          accessibilityLabel="Ajustes"
+          accessibilityLabel="Tu perfil y ajustes"
           hitSlop={8}
           onPress={() => router.push('/ajustes')}
-          className="mt-1 h-11 w-11 items-center justify-center rounded-full border border-border bg-paper active:opacity-70"
+          className="mt-1 active:opacity-70"
         >
-          <SettingsIcon size={20} />
+          <Avatar name={profileName || 'Sumo'} size={44} />
         </Pressable>
       </Row>
       <ProteinSummary
