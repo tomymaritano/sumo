@@ -65,8 +65,10 @@ type series struct {
 	Side     string  `json:"side,omitempty"`
 }
 type diary struct {
-	Meals []meal   `json:"meals"`
-	Sets  []series `json:"sets"`
+	Meals     []meal    `json:"meals"`
+	Sets      []series  `json:"sets"`
+	Checkins  []checkin `json:"checkins,omitempty"`
+	PlanStart string    `json:"planStart,omitempty"`
 }
 type server struct {
 	mu        sync.Mutex
@@ -82,13 +84,17 @@ type server struct {
 	offAgent  string
 }
 type snapshot struct {
-	Date         string   `json:"date"`
-	Goal         int      `json:"goal"`
-	PlanDay      int      `json:"planDay"`
-	PhotoEnabled bool     `json:"photoEnabled"`
-	AIEnabled    bool     `json:"aiEnabled"`
-	Meals        []meal   `json:"meals"`
-	Sets         []series `json:"sets"`
+	Date         string    `json:"date"`
+	Goal         int       `json:"goal"`
+	PlanDay      int       `json:"planDay"`
+	PhotoEnabled bool      `json:"photoEnabled"`
+	AIEnabled    bool      `json:"aiEnabled"`
+	Meals        []meal    `json:"meals"`
+	Sets         []series  `json:"sets"`
+	PlanStart    string    `json:"planStart"`
+	Week         int       `json:"week"`
+	PlanWeeks    int       `json:"planWeeks"`
+	Checkins     []checkin `json:"checkins"`
 }
 
 func newServer(path string) (*server, error) {
@@ -157,12 +163,12 @@ func id() string {
 func (s *server) get() diary {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return diary{Meals: append([]meal{}, s.data.Meals...), Sets: append([]series{}, s.data.Sets...)}
+	return s.data.clone()
 }
 func (s *server) update(fn func(*diary) bool) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	next := diary{Meals: append([]meal{}, s.data.Meals...), Sets: append([]series{}, s.data.Sets...)}
+	next := s.data.clone()
 	if !fn(&next) {
 		return false, nil
 	}
@@ -200,7 +206,12 @@ func (s *server) state(w http.ResponseWriter, r *http.Request) {
 	if day == 6 {
 		day = 0
 	}
-	write(w, 200, snapshot{dayString(now), 160, day, s.openAIKey != "", s.openAIKey != "", data.Meals, data.Sets})
+	start := planStart(data, now)
+	checkins := data.Checkins
+	if checkins == nil {
+		checkins = []checkin{}
+	}
+	write(w, 200, snapshot{dayString(now), 160, day, s.openAIKey != "", s.openAIKey != "", data.Meals, data.Sets, start, planWeek(start, now), planWeeks, checkins})
 }
 func (s *server) exercise(dayID int, exID string) *exercise {
 	for _, d := range s.routine {
@@ -277,6 +288,14 @@ func (s *server) remove(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
+		if r.PathValue("kind") == "checkins" {
+			for i, c := range d.Checkins {
+				if c.ID == key {
+					d.Checkins = append(d.Checkins[:i], d.Checkins[i+1:]...)
+					return true
+				}
+			}
+		}
 		if r.PathValue("kind") == "sets" {
 			for i, set := range d.Sets {
 				if set.ID == key {
@@ -306,6 +325,8 @@ func (s *server) routes(token string) http.Handler {
 	mux.HandleFunc("POST /api/meals", s.addMeal)
 	mux.HandleFunc("POST /api/sets", s.addSet)
 	mux.HandleFunc("DELETE /api/{kind}/{id}", s.remove)
+	mux.HandleFunc("POST /api/plan", s.setPlan)
+	mux.HandleFunc("POST /api/checkins", s.addCheckin)
 	mux.HandleFunc("GET /api/products/{barcode}", s.product)
 	mux.HandleFunc("POST /api/scan", s.scan)
 	mux.HandleFunc("POST /api/chat", s.chat)

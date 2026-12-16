@@ -1,6 +1,17 @@
 # Sumo
 
-MVP personal con Expo y Go. Incluye una rutina de cinco días, escáner de comidas, registro de series y consultas sobre tu progreso. Usa el horario de Buenos Aires.
+MVP personal con Expo y Go. Incluye el plan «Fuerza y definición» de 8 semanas con una rutina de cinco días, las 33 fichas de técnica, escáner de comidas, registro de series, diario semanal de progreso y consultas sobre tu historial. Usa el horario de Buenos Aires.
+
+## Pantallas
+
+La app tiene cuatro pestañas:
+
+- **Hoy**: proteína del día, escáner de código de barras, foto o carga manual, y las comidas registradas. «Tu objetivo» explica la meta de proteína y cómo leer la tendencia. La foto de un plato preparado devuelve un rango de calorías, una descripción breve y macros. Elegís porción chica, normal o grande antes de guardar. La foto no se guarda.
+- **Entrenar**: la semana del plan (semana N de 8) y los cinco días. Cada día muestra el bloque base de 40 min, los extras hasta 75 min y su consejo. «Empezar sesión» abre el registro de series. Desde ahí se llega a las fichas de técnica, al índice de ejercicios, a la guía de cargas y rodilla y al calendario. El calendario marca en verde bosque los días de fuerza y en lima los días solo de cardio (series en minutos), con totales del mes.
+- **Progreso**: la mejor serie del press inclinado por semana y el registro semanal de peso, cintura y rodilla. «Tendencias» grafica peso, cintura y press por semana. «Fotos al espejo» guía frente, perfil y espalda con una silueta, una foto por pose y semana, y «Comparar» las pone lado a lado. Las fotos se guardan solo en el teléfono, en la carpeta de documentos de la app, y nunca se suben al servidor. En la web quedan en memoria. «Cuándo ver avances» marca la etapa actual del plan.
+- **Chat**: preguntas sobre tu historial con respuestas en burbujas.
+
+El contenido de las fichas, la guía de cargas, el objetivo y los avances está en `mobile/src/data/guia.ts`. Las fotos y los mapas musculares del PDF no se incluyen.
 
 ## Arranque en la computadora
 
@@ -16,6 +27,22 @@ En otra terminal, desde la raíz del proyecto:
     npm run web
 
 Abrí la URL que indica Expo. La app se conecta a http://127.0.0.1:8080. El servidor crea server/data/diario.json al guardar el primer registro. Respaldá ese archivo para conservar el historial.
+
+Después de cada git pull, volvé a correr npm ci en mobile. La app suma dependencias nativas, como react-native-svg y expo-file-system, y un node_modules viejo rompe el bundle.
+
+## Variables del servidor
+
+| Variable | Por defecto | Uso |
+| --- | --- | --- |
+| APP_ADDR | 127.0.0.1:8080 | Dirección donde escucha Go |
+| APP_TOKEN | (vacío) | Código de acceso. Es obligatorio si APP_ADDR no es local |
+| APP_DB | data/diario.json | Archivo del diario |
+| APP_TIMEZONE | America/Argentina/Buenos_Aires | Zona horaria de los días y semanas |
+| OPENAI_API_KEY | (vacío) | Habilita fotos y chat con IA |
+| OPENAI_MODEL | gpt-4.1-mini | Modelo de OpenAI |
+| OPENAI_BASE_URL | https://api.openai.com/v1 | Endpoint compatible con OpenAI |
+| OFF_BASE_URL | https://world.openfoodfacts.org | API de Open Food Facts |
+| OFF_USER_AGENT | EntrenamientoPersonal/0.1 | User-Agent para Open Food Facts |
 
 ## Probar en el celular
 
@@ -54,14 +81,18 @@ Corré npx expo start --lan desde mobile y escaneá el QR con Expo Go compatible
 | GET | /api/state | Leer el diario |
 | POST | /api/meals | Registrar comida |
 | POST | /api/sets | Registrar serie o bloque |
-| DELETE | /api/{meals,sets}/{id} | Eliminar registro |
+| POST | /api/plan | Fijar el inicio del plan (`start`, por defecto hoy) |
+| POST | /api/checkins | Guardar el registro de la semana actual (peso, cintura, rodilla) |
+| DELETE | /api/{meals,sets,checkins}/{id} | Eliminar registro |
 | GET | /api/products/{barcode} | Buscar código |
-| POST | /api/scan | Analizar una foto en base64 |
+| POST | /api/scan | Analizar una foto en base64. Para platos devuelve además `caloriesMin`, `caloriesMax` y `description` |
 | POST | /api/chat | Consultar progreso |
 
 En server, ejecutá go test -race ./... y go vet ./.... Las pruebas de proveedores externos usan respuestas simuladas. En mobile, ejecutá npm run typecheck, npm run lint y npx expo export --platform web.
 
-El diario es de un solo usuario y usa un archivo JSON con escritura atómica. Este MVP requiere conexión al servidor para guardar cambios. Las cámaras requieren permisos y, en web fuera de localhost, un origen HTTPS.
+SonarCloud analiza cada PR con análisis automático. La configuración está en .sonarcloud.properties. mobile/src/data/ queda fuera de la detección de duplicados porque es contenido estático del plan, no lógica.
+
+El diario es de un solo usuario y usa un archivo JSON con escritura atómica. Si no fijaste el inicio del plan, la semana se cuenta desde tu primera serie registrada. Cada semana admite un registro; guardar de nuevo lo reemplaza. Este MVP requiere conexión al servidor para guardar cambios. Las cámaras requieren permisos y, en web fuera de localhost, un origen HTTPS.
 
 ## CI y seguridad
 

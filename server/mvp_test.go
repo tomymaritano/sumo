@@ -96,6 +96,9 @@ func TestProviderContracts(t *testing.T) {
 				t.Error("falta la foto")
 			}
 			answer = `{"name":"Yogur","note":"Etiqueta","calories":62,"protein":9.5,"carbs":null,"fat":null}`
+			if strings.Contains(fmt.Sprint(request["input"]), "Describí el plato") {
+				answer = `{"name":"Pollo con arroz","note":"200 g de arroz","description":"arroz, pollo grillado","calories":620,"caloriesMin":700,"caloriesMax":500,"protein":40,"carbs":70,"fat":15}`
+			}
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"status": "completed", "output": []any{map[string]any{"content": []any{map[string]string{"type": "output_text", "text": answer}}}}})
 	}))
@@ -119,5 +122,62 @@ func TestProviderContracts(t *testing.T) {
 	if !strings.Contains(photo, `"source":"label"`) || !strings.Contains(photo, `"protein":9.5`) {
 		t.Fatal(photo)
 	}
+	plate := call(t, h, "POST", "/api/scan", `{"kind":"plate","image":"/9j/4AAQSkZJRgABAQAAAQABAAD/2Q=="}`, 200).Body.String()
+	if !strings.Contains(plate, `"caloriesMin":500`) || !strings.Contains(plate, `"caloriesMax":700`) || !strings.Contains(plate, `"description":"arroz, pollo grillado"`) || !strings.Contains(plate, `"unit":"porción"`) {
+		t.Fatal(plate)
+	}
 	call(t, h, "POST", "/api/scan", `{"kind":"label","image":"aGVsbG8="}`, 400)
+}
+
+func TestWeeklyCheckins(t *testing.T) {
+	s, err := newServer(filepath.Join(t.TempDir(), "diario.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := s.routes("test")
+	start := dayString(s.today().AddDate(0, 0, -15))
+	call(t, h, "POST", "/api/plan", `{"start":"2999-01-01"}`, 400)
+	call(t, h, "POST", "/api/plan", fmt.Sprintf(`{"start":%q}`, start), 200)
+	call(t, h, "POST", "/api/checkins", `{"weight":12}`, 400)
+	call(t, h, "POST", "/api/checkins", `{"knee":"regular"}`, 400)
+	call(t, h, "POST", "/api/checkins", `{}`, 400)
+	call(t, h, "POST", "/api/checkins", `{"week":5,"weight":96}`, 400)
+	first := call(t, h, "POST", "/api/checkins", `{"weight":96,"waist":101.5}`, 201)
+	var c checkin
+	if err := json.Unmarshal(first.Body.Bytes(), &c); err != nil || c.Week != 3 {
+		t.Fatalf("semana esperada 3: %s", first.Body)
+	}
+	call(t, h, "POST", "/api/checkins", `{"weight":95.8,"knee":"igual"}`, 201)
+	call(t, h, "POST", "/api/checkins", `{"week":1,"waist":102}`, 201)
+	var state snapshot
+	if err := json.Unmarshal(call(t, h, "GET", "/api/state", "", 200).Body.Bytes(), &state); err != nil {
+		t.Fatal(err)
+	}
+	if state.Week != 3 || state.PlanWeeks != 8 || state.PlanStart != start || len(state.Checkins) != 2 {
+		t.Fatalf("estado inesperado: %+v", state)
+	}
+	for _, got := range state.Checkins {
+		if got.Week == 3 && (got.Waist != nil || *got.Weight != 95.8 || got.Knee != "igual") {
+			t.Fatalf("la semana 3 no se reemplazó: %+v", got)
+		}
+	}
+	call(t, h, "DELETE", "/api/checkins/"+state.Checkins[0].ID, "", 204)
+	if len(s.get().Checkins) != 1 {
+		t.Fatal("registro semanal no eliminado")
+	}
+}
+
+func TestPlanWeekFallsBackToFirstSet(t *testing.T) {
+	s, err := newServer(filepath.Join(t.TempDir(), "diario.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := s.today()
+	d := diary{Sets: []series{{Date: dayString(now.AddDate(0, 0, -7))}}}
+	if got := planWeek(planStart(d, now), now); got != 2 {
+		t.Fatalf("semana %d, want 2", got)
+	}
+	if got := planWeek(planStart(diary{}, now), now); got != 1 {
+		t.Fatalf("semana %d, want 1", got)
+	}
 }
