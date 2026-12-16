@@ -1,5 +1,7 @@
 import '../../global.css';
 import {Tabs} from 'expo-router';
+import {GestureHandlerRootView} from 'react-native-gesture-handler';
+import {KeyboardProvider} from 'react-native-keyboard-controller';
 import {StatusBar} from 'expo-status-bar';
 import {ColorValue, Text, View} from 'react-native';
 import {useFonts} from 'expo-font';
@@ -56,12 +58,16 @@ export default function Layout() {
     SpaceGrotesk_700Bold,
     JetBrainsMono_500Medium,
   });
-  if (!loaded && !fontError) return <View style={{flex: 1, backgroundColor: colors.surface}} />;
+  if (!loaded && !fontError) return <View className="flex-1 bg-surface" />;
   return (
-    <AuthProvider>
-      <StatusBar style="dark" />
-      <Gate />
-    </AuthProvider>
+    <GestureHandlerRootView className="flex-1">
+      <KeyboardProvider>
+        <AuthProvider>
+          <StatusBar style="dark" />
+          <Gate />
+        </AuthProvider>
+      </KeyboardProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -69,7 +75,7 @@ export default function Layout() {
 function Gate() {
   const {enabled, ready, session} = useAuth();
   const insets = useSafeAreaInsets();
-  if (!ready) return <View style={{flex: 1, backgroundColor: colors.surface}} />;
+  if (!ready) return <View className="flex-1 bg-surface" />;
   if (enabled && !session) return <SignIn />;
   // Keyed by user so switching accounts never shows the previous diary.
   return (

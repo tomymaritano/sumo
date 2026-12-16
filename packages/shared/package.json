@@ -14,5 +14,8 @@
     ".": "./src/index.ts",
     "./tailwind-preset": "./tailwind-preset.js",
     "./tokens.json": "./src/tokens.json"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   }
 }

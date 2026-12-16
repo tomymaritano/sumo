@@ -1,0 +1,77 @@
+// Form schemas mirroring the Go API's validation (server/main.go, plan.go).
+// Keep the limits in sync: the server stays the source of truth.
+import {z} from 'zod';
+
+/** Parses "12,5" or "12.5" into a number; empty input becomes undefined. */
+const decimal = z.preprocess(
+  (v) => {
+    if (typeof v !== 'string') return v;
+    const t = v.trim().replace(',', '.');
+    return t === '' ? undefined : Number(t);
+  },
+  z.number({error: 'Ingresá un número.'}).finite(),
+);
+
+const optionalRange = (min: number, max: number, msg: string) =>
+  decimal.pipe(z.number().min(min, msg).max(max, msg)).optional();
+
+export const units = ['g', 'ml', 'porción'] as const;
+
+export const mealSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Escribí qué comiste.').max(240, 'Usá un nombre más corto.'),
+    amount: decimal.pipe(
+      z
+        .number()
+        .gt(0, 'La cantidad tiene que ser mayor a 0.')
+        .max(10000, 'La cantidad es demasiado grande.'),
+    ),
+    unit: z.enum(units),
+    calories: optionalRange(0, 20000, 'Entre 0 y 20000 kcal.'),
+    protein: optionalRange(0, 2000, 'Entre 0 y 2000 g.'),
+    carbs: optionalRange(0, 2000, 'Entre 0 y 2000 g.'),
+    fat: optionalRange(0, 2000, 'Entre 0 y 2000 g.'),
+  })
+  .refine((m) => [m.calories, m.protein, m.carbs, m.fat].some((v) => v !== undefined), {
+    message: 'Completá al menos un valor nutricional.',
+    path: ['protein'],
+  });
+export type MealForm = z.input<typeof mealSchema>;
+export type MealValues = z.output<typeof mealSchema>;
+
+export const sides = ['izquierda', 'derecha', 'ambos'] as const;
+
+/** A set; `unit` comes from the exercise and decides the quantity rules. */
+export const setSchema = (unit: 'reps' | 'm' | 'min') =>
+  z.object({
+    load: decimal.pipe(
+      z.number().min(0, 'La carga no puede ser negativa.').max(1500, 'Revisá la carga.'),
+    ),
+    quantity: decimal.pipe(
+      unit === 'reps'
+        ? z
+            .number()
+            .int('Las repeticiones van sin decimales.')
+            .gt(0, 'Anotá al menos 1.')
+            .max(1000, 'Revisá las repeticiones.')
+        : z.number().gt(0, 'Anotá un valor mayor a 0.').max(10000, 'Revisá el valor.'),
+    ),
+    side: z.enum(sides).optional(),
+  });
+export type SetForm = z.input<ReturnType<typeof setSchema>>;
+export type SetValues = z.output<ReturnType<typeof setSchema>>;
+
+export const knees = ['mejor', 'igual', 'peor'] as const;
+
+export const checkinSchema = z
+  .object({
+    weight: optionalRange(30, 300, 'El peso va entre 30 y 300 kg.'),
+    waist: optionalRange(40, 200, 'La cintura va entre 40 y 200 cm.'),
+    knee: z.enum(knees).optional(),
+  })
+  .refine((c) => c.weight !== undefined || c.waist !== undefined || c.knee !== undefined, {
+    message: 'Anotá peso, cintura o cómo sigue la rodilla.',
+    path: ['weight'],
+  });
+export type CheckinForm = z.input<typeof checkinSchema>;
+export type CheckinValues = z.output<typeof checkinSchema>;
