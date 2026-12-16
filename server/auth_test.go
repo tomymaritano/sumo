@@ -85,10 +85,8 @@ func TestVerifySupabaseToken(t *testing.T) {
 	ctx := context.Background()
 	with := func(k string, v any) map[string]any { c := ti.claims(userA); c[k] = v; return c }
 
-	for _, alg := range []struct{ alg, kid string }{{"ES256", "ec1"}, {"RS256", "rsa1"}} {
-		if sub, err := a.verify(ctx, ti.token(t, alg.alg, alg.kid, ti.claims(userA))); err != nil || sub != userA {
-			t.Fatalf("%s válido rechazado: %v", alg.alg, err)
-		}
+	if sub, err := a.verify(ctx, ti.token(t, "ES256", "ec1", ti.claims(userA))); err != nil || sub != userA {
+		t.Fatalf("ES256 válido rechazado: %v", err)
 	}
 	bad := map[string]string{
 		"vencido":           ti.token(t, "ES256", "ec1", with("exp", time.Now().Add(-time.Hour).Unix())),
@@ -99,6 +97,7 @@ func TestVerifySupabaseToken(t *testing.T) {
 		"alg none":          ti.token(t, "none", "ec1", ti.claims(userA)),
 		"alg HS256":         ti.token(t, "HS256", "ec1", ti.claims(userA)),
 		"alg cruzado":       ti.token(t, "RS256", "ec1", ti.claims(userA)),
+		"RS256 válido":      ti.token(t, "RS256", "rsa1", ti.claims(userA)),
 		"clave desconocida": ti.token(t, "ES256", "otra", ti.claims(userA)),
 		"basura":            "no.es.jwt",
 	}
@@ -205,8 +204,10 @@ func TestUsersAreIsolated(t *testing.T) {
 func TestDailyLimit(t *testing.T) {
 	l := newDailyLimit(2)
 	day := time.Date(2026, 12, 16, 10, 0, 0, 0, time.UTC)
-	if !l.allow(userA, day) || !l.allow(userA, day) || l.allow(userA, day) {
-		t.Fatal("límite no aplicado")
+	for i, want := range []bool{true, true, false} {
+		if got := l.allow(userA, day); got != want {
+			t.Fatalf("llamada %d: %v, want %v", i+1, got, want)
+		}
 	}
 	if !l.allow(userB, day) || !l.allow(userA, day.AddDate(0, 0, 1)) {
 		t.Fatal("límite compartido entre usuarios o días")

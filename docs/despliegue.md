@@ -9,11 +9,12 @@ Esta guía pone Sumo en producción: Supabase para cuentas y datos, Fly.io para 
 3. En Authentication → Sign In / Providers:
    - Email: activado. En Authentication → Emails → Magic Link, cambiá la plantilla para que muestre el código con `{{ .Token }}`. La app pide el código de 6 dígitos, no un enlace.
    - Apple: activado. En Client IDs poné `com.tomymaritano.sumo`. Para iniciar sesión desde la app nativa no hace falta la clave secreta de Apple.
-4. En Project Settings → API Keys, anotá:
+4. En Project Settings → JWT Keys, confirmá que la clave de firma activa sea ECC (P-256), que es la opción por defecto. El servidor solo acepta tokens ES256.
+5. En Project Settings → API Keys, anotá:
    - la URL del proyecto, `https://<ref>.supabase.co`;
    - la clave publicable (`sb_publishable_…`), que va en la app;
    - la clave secreta (`sb_secret_…`), que va solo en Fly.
-5. En Connect, copiá la cadena del pooler de transacciones (puerto 6543). Es el `DATABASE_URL` de Fly.
+6. En Connect, copiá la cadena del pooler de transacciones (puerto 6543). Es el `DATABASE_URL` de Fly.
 
 ## 2. API en Fly.io
 

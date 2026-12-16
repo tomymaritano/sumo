@@ -2,11 +2,10 @@ import {useState} from 'react';
 import {Platform, Text, View} from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {looksLikeEmail} from '@sumo/shared';
 import {authMessage, supabase} from '../auth';
 import {Logo} from './icons';
 import {Button, colors, Field, fonts, radius, styles} from './ui';
-
-const emailFormat = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Sign-in: Apple on iOS, and a 6-digit email code everywhere. */
 export function SignIn() {
@@ -58,8 +57,8 @@ export function SignIn() {
         <Text style={[styles.small, {textAlign: 'center'}]}>o con tu email</Text>
       </> : null}
       {!sent ? <>
-        <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" inputMode="email" returnKeyType="send" onSubmitEditing={() => emailFormat.test(email.trim()) && void sendCode()}/>
-        <Button label="Enviarme un código" onPress={() => void sendCode()} disabled={busy || !emailFormat.test(email.trim())}/>
+        <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" inputMode="email" returnKeyType="send" onSubmitEditing={() => looksLikeEmail(email.trim()) && void sendCode()}/>
+        <Button label="Enviarme un código" onPress={() => void sendCode()} disabled={busy || !looksLikeEmail(email.trim())}/>
       </> : <>
         <Text style={styles.body}>Te mandamos un código de 6 dígitos a <Text style={{fontFamily: fonts.semibold, color: colors.forest}}>{email.trim()}</Text>.</Text>
         <Field label="Código" value={code} onChangeText={t => setCode(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" inputMode="numeric" returnKeyType="done" onSubmitEditing={() => code.length === 6 && void verify()}/>

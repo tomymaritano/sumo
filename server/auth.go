@@ -5,7 +5,6 @@ import (
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
-	"crypto/rsa"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -19,8 +18,9 @@ import (
 )
 
 // supabaseAuth verifies Supabase access tokens with the project's public
-// signing keys (JWKS). Only asymmetric algorithms are accepted, so the
-// server never holds a secret that could mint tokens.
+// signing keys (JWKS). Only ES256 is accepted: it is Supabase's default
+// signing key type, and as an asymmetric key the server never holds a
+// secret that could mint tokens.
 type supabaseAuth struct {
 	issuer   string // https://<ref>.supabase.co/auth/v1
 	jwksURL  string
@@ -66,7 +66,7 @@ func (a *supabaseAuth) verify(ctx context.Context, token string) (string, error)
 	if err := decodeSegment(parts[0], &h); err != nil {
 		return "", errToken
 	}
-	if h.Alg != "ES256" && h.Alg != "RS256" {
+	if h.Alg != "ES256" {
 		return "", fmt.Errorf("%w: algoritmo %q", errToken, h.Alg)
 	}
 	key, err := a.key(ctx, h.Kid)
@@ -78,7 +78,7 @@ func (a *supabaseAuth) verify(ctx context.Context, token string) (string, error)
 		return "", errToken
 	}
 	digest := sha256.Sum256([]byte(parts[0] + "." + parts[1]))
-	if !verifySignature(h.Alg, key, digest[:], sig) {
+	if !verifyES256(key, digest[:], sig) {
 		return "", errToken
 	}
 	var c jwtClaims
@@ -102,18 +102,13 @@ func (a *supabaseAuth) verify(ctx context.Context, token string) (string, error)
 	return c.Sub, nil
 }
 
-func verifySignature(alg string, key crypto.PublicKey, digest, sig []byte) bool {
-	switch k := key.(type) {
-	case *ecdsa.PublicKey:
-		if alg != "ES256" || len(sig) != 64 {
-			return false
-		}
-		r, s := new(big.Int).SetBytes(sig[:32]), new(big.Int).SetBytes(sig[32:])
-		return ecdsa.Verify(k, digest, r, s)
-	case *rsa.PublicKey:
-		return alg == "RS256" && rsa.VerifyPKCS1v15(k, crypto.SHA256, digest, sig) == nil
+func verifyES256(key crypto.PublicKey, digest, sig []byte) bool {
+	k, ok := key.(*ecdsa.PublicKey)
+	if !ok || len(sig) != 64 {
+		return false
 	}
-	return false
+	r, s := new(big.Int).SetBytes(sig[:32]), new(big.Int).SetBytes(sig[32:])
+	return ecdsa.Verify(k, digest, r, s)
 }
 
 // key looks up a signing key, refetching the JWKS when it is stale or the
@@ -149,8 +144,6 @@ type jwk struct {
 	Crv string `json:"crv"`
 	X   string `json:"x"`
 	Y   string `json:"y"`
-	N   string `json:"n"`
-	E   string `json:"e"`
 }
 
 func (a *supabaseAuth) fetch(ctx context.Context) (map[string]crypto.PublicKey, error) {
@@ -183,27 +176,16 @@ func (a *supabaseAuth) fetch(ctx context.Context) (map[string]crypto.PublicKey, 
 
 func (k jwk) publicKey() (crypto.PublicKey, error) {
 	b := func(s string) ([]byte, error) { return base64.RawURLEncoding.DecodeString(s) }
-	switch k.Kty {
-	case "EC":
-		if k.Crv != "P-256" {
-			return nil, errors.New("curva no soportada")
-		}
-		x, err1 := b(k.X)
-		y, err2 := b(k.Y)
-		if err1 != nil || err2 != nil || len(x) != 32 || len(y) != 32 {
-			return nil, errors.New("clave EC inválida")
-		}
-		raw := append([]byte{4}, append(x, y...)...)
-		return ecdsa.ParseUncompressedPublicKey(elliptic.P256(), raw)
-	case "RSA":
-		n, err1 := b(k.N)
-		e, err2 := b(k.E)
-		if err1 != nil || err2 != nil || len(n) < 256 {
-			return nil, errors.New("clave RSA inválida")
-		}
-		return &rsa.PublicKey{N: new(big.Int).SetBytes(n), E: int(new(big.Int).SetBytes(e).Int64())}, nil
+	if k.Kty != "EC" || k.Crv != "P-256" {
+		return nil, errors.New("tipo de clave no soportado")
 	}
-	return nil, errors.New("tipo de clave no soportado")
+	x, err1 := b(k.X)
+	y, err2 := b(k.Y)
+	if err1 != nil || err2 != nil || len(x) != 32 || len(y) != 32 {
+		return nil, errors.New("clave EC inválida")
+	}
+	raw := append([]byte{4}, append(x, y...)...)
+	return ecdsa.ParseUncompressedPublicKey(elliptic.P256(), raw)
 }
 
 func decodeSegment(seg string, v any) error {

@@ -1,11 +1,12 @@
 import {useState} from 'react';
 import {Alert, Linking, Platform, Text, View} from 'react-native';
 import Constants from 'expo-constants';
+import {trimTrailingSlashes} from '@sumo/shared';
 import {api, message} from '../api';
 import {supabase, useAuth} from '../auth';
 import {Button, Heading, Page, styles} from '../components/ui';
 
-const web = (process.env.EXPO_PUBLIC_WEB_URL || 'https://sumo-web.vercel.app').replace(/\/+$/, '');
+const web = trimTrailingSlashes(process.env.EXPO_PUBLIC_WEB_URL || 'https://sumo-web.vercel.app');
 
 function confirm(title: string, text: string, action: () => void) {
   if (Platform.OS === 'web') { if (globalThis.confirm(text)) action(); }

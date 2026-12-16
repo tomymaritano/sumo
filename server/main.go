@@ -319,24 +319,39 @@ func (s *server) routes(token string) http.Handler {
 			mux.ServeHTTP(w, r)
 			return
 		}
-		header := r.Header.Get("Authorization")
-		if s.auth != nil {
-			user, err := s.auth.verify(r.Context(), strings.TrimPrefix(header, "Bearer "))
-			if err != nil || !strings.HasPrefix(header, "Bearer ") {
-				if err != nil && !errors.Is(err, errToken) {
-					log.Printf("auth: %v", err)
-				}
-				fail(w, 401, "Tu sesión venció. Volvé a iniciar sesión.")
-				return
-			}
-			r = r.WithContext(withUser(r.Context(), user))
-		} else if token != "" && subtle.ConstantTimeCompare([]byte(header), []byte("Bearer "+token)) != 1 {
-			fail(w, 401, "Ingresá el código de acceso del servidor.")
+		r, ok := s.authorize(w, r, token)
+		if !ok {
 			return
 		}
 		mux.ServeHTTP(w, r)
 	})
 }
+
+const bearer = "Bearer "
+
+// authorize checks the request's credentials. With Supabase it attaches the
+// user to the context; otherwise it checks the optional APP_TOKEN.
+func (s *server) authorize(w http.ResponseWriter, r *http.Request, token string) (*http.Request, bool) {
+	header := r.Header.Get("Authorization")
+	if s.auth == nil {
+		if token != "" && subtle.ConstantTimeCompare([]byte(header), []byte(bearer+token)) != 1 {
+			fail(w, 401, "Ingresá el código de acceso del servidor.")
+			return r, false
+		}
+		return r, true
+	}
+	raw, found := strings.CutPrefix(header, bearer)
+	user, err := s.auth.verify(r.Context(), raw)
+	if !found || err != nil {
+		if err != nil && !errors.Is(err, errToken) {
+			log.Printf("auth: %v", err)
+		}
+		fail(w, 401, "Tu sesión venció. Volvé a iniciar sesión.")
+		return r, false
+	}
+	return r.WithContext(withUser(r.Context(), user)), true
+}
+
 func main() {
 	addr := env("APP_ADDR", "127.0.0.1:8080")
 	token := os.Getenv("APP_TOKEN")

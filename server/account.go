@@ -42,16 +42,16 @@ func (s *server) deleteAccount(w http.ResponseWriter, r *http.Request) {
 // is enough for a single machine; a restart resets the counters.
 type dailyLimit struct {
 	mu    sync.Mutex
-	max   int
+	limit int
 	day   string
 	count map[string]int
 }
 
-func newDailyLimit(max int) *dailyLimit { return &dailyLimit{max: max, count: map[string]int{}} }
+func newDailyLimit(limit int) *dailyLimit { return &dailyLimit{limit: limit, count: map[string]int{}} }
 
 // allow records one call and reports whether the user is still under the cap.
 func (l *dailyLimit) allow(user string, now time.Time) bool {
-	if l == nil || l.max <= 0 {
+	if l == nil || l.limit <= 0 {
 		return true
 	}
 	l.mu.Lock()
@@ -59,7 +59,7 @@ func (l *dailyLimit) allow(user string, now time.Time) bool {
 	if today := now.Format(time.DateOnly); today != l.day {
 		l.day, l.count = today, map[string]int{}
 	}
-	if l.count[user] >= l.max {
+	if l.count[user] >= l.limit {
 		return false
 	}
 	l.count[user]++

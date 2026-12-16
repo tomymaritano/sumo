@@ -28,7 +28,7 @@ export async function accessToken(): Promise<string | undefined> {
 type Auth = {enabled: boolean; ready: boolean; session: Session | null};
 const AuthContext = createContext<Auth>({enabled: false, ready: true, session: null});
 
-export function AuthProvider({children}: {children: ReactNode}) {
+export function AuthProvider({children}: Readonly<{children: ReactNode}>) {
   const [auth, setAuth] = useState<Auth>({enabled: !!supabase, ready: !supabase, session: null});
   useEffect(() => {
     if (!supabase) return;

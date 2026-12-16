@@ -1,7 +1,8 @@
+import {trimTrailingSlashes} from '@sumo/shared';
 import {accessToken, supabase} from './auth';
 export type {Macro, Macros, Source, Unit, Food, Meal, Series, Exercise, Day, Knee, Checkin, State, Answer} from '@sumo/shared';
 
-const base = (process.env.EXPO_PUBLIC_API_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
+const base = trimTrailingSlashes(process.env.EXPO_PUBLIC_API_URL || 'http://127.0.0.1:8080');
 const localToken = process.env.EXPO_PUBLIC_APP_TOKEN;
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const controller = new AbortController();
