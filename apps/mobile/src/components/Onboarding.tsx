@@ -21,7 +21,7 @@ export function ProfileGate({children}: Readonly<{children: ReactNode}>) {
         contentContainerClassName="w-full max-w-[760px] gap-4 self-center px-5 pb-9 pt-8"
       >
         <View className="flex-row gap-1.5">
-          <View className="h-1.5 flex-1 rounded bg-forest" />
+          <View className="h-1.5 flex-1 rounded bg-accent" />
           <View className="h-1.5 flex-1 rounded bg-track" />
         </View>
         <Heading

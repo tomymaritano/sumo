@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {Pressable, TextInput, View} from 'react-native';
 import {router} from 'expo-router';
 import {type Dish, format, message} from '../../api';
-import {colors} from '../../components/theme';
+import {useTheme} from '../../components/theme';
 import {useAddMeal, useFoods} from '../../state';
 import {Button, Card, Chip, Heading, ListItem, Page, Row, Sheet, T} from '../../components/ui';
 
@@ -16,6 +16,7 @@ const suggestions = ['Milanesa', 'Empanada', 'Asado', 'Pizza', 'Guiso', 'Tarta']
 
 /** Buscar platos caseros argentinos y guardarlos con su porción. */
 export default function SearchFood() {
+  const {palette} = useTheme();
   const [q, setQ] = useState('');
   const foods = useFoods(q.trim());
   const addMeal = useAddMeal();
@@ -36,7 +37,13 @@ export default function SearchFood() {
         carbs: r(picked.carbs),
         fat: r(picked.fat),
       },
-      {onSuccess: () => router.back()},
+      {
+        onSuccess: () => {
+          setPicked(undefined);
+          if (router.canGoBack()) router.back();
+          else router.replace('/');
+        },
+      },
     );
   }
   return (
@@ -47,9 +54,9 @@ export default function SearchFood() {
         value={q}
         onChangeText={setQ}
         placeholder="Ej.: milanesa"
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={palette.muted}
         autoFocus
-        className="min-h-[52px] rounded-md border-2 border-forest bg-paper px-3.5 font-sans-medium text-base text-forest"
+        className="min-h-[52px] rounded-md border-2 border-ink bg-paper px-3.5 font-sans-medium text-base text-ink"
       />
       {!q ? (
         <View className="flex-row flex-wrap gap-2">

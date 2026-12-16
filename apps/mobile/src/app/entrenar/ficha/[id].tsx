@@ -45,7 +45,7 @@ export default function Ficha() {
         ))}
       </View>
       <Card className="gap-3.5">
-        <Muscle swatch="bg-forest" title="ZONA PRINCIPAL" body={f.primary} />
+        <Muscle swatch="bg-strength" title="ZONA PRINCIPAL" body={f.primary} />
         <Muscle swatch="bg-limeStrong" title="TAMBIÉN TRABAJA" body={f.secondary} />
       </Card>
       <Tip title="Técnica" body={f.tip} />

@@ -21,6 +21,7 @@ import {
   State,
 } from './api';
 import {haptic} from './haptics';
+import {notify} from './components/feedback';
 
 const stateKey = ['state'] as const;
 const routineKey = ['routine'] as const;
@@ -71,6 +72,7 @@ type Optimistic = {previous?: State};
 function useDiaryMutation<Input, Output>(
   run: (input: Input) => Promise<Output>,
   apply?: (state: State, input: Input) => State,
+  done?: string,
 ) {
   const client = useQueryClient();
   return useMutation<Output, Error, Input, Optimistic>({
@@ -86,7 +88,10 @@ function useDiaryMutation<Input, Output>(
       if (context?.previous) client.setQueryData(stateKey, context.previous);
       haptic.error();
     },
-    onSuccess: () => haptic.success(),
+    onSuccess: () => {
+      haptic.success();
+      if (done) notify(done);
+    },
     onSettled: () => client.invalidateQueries({queryKey: stateKey}),
   });
 }
@@ -101,6 +106,7 @@ export function useAddMeal() {
   return useDiaryMutation(
     (meal: NewMeal) => api<Meal>('/meals', 'POST', meal),
     (s, meal) => ({...s, meals: [...s.meals, {...meal, id: tempId(), date: meal.date ?? s.date}]}),
+    'Comida guardada',
   );
 }
 
@@ -108,6 +114,7 @@ export function useAddSet() {
   return useDiaryMutation(
     (set: NewSet) => api<Series>('/sets', 'POST', set),
     (s, set) => ({...s, sets: [...s.sets, {...set, id: tempId(), date: set.date ?? s.date}]}),
+    'Serie anotada',
   );
 }
 
@@ -117,15 +124,24 @@ export function useRemove(kind: RecordKind) {
   return useDiaryMutation(
     (id: string) => api<void>(`/${kind}/${id}`, 'DELETE'),
     (s, id) => ({...s, [kind]: (s[kind] as {id: string}[]).filter((r) => r.id !== id)}),
+    'Listo, lo borramos',
   );
 }
 
 export function useSaveCheckin() {
-  return useDiaryMutation((checkin: NewCheckin) => api<Checkin>('/checkins', 'POST', checkin));
+  return useDiaryMutation(
+    (checkin: NewCheckin) => api<Checkin>('/checkins', 'POST', checkin),
+    undefined,
+    'Semana guardada',
+  );
 }
 
 export function useRestartPlan() {
-  return useDiaryMutation(() => api<unknown>('/plan', 'POST', {}));
+  return useDiaryMutation(
+    () => api<unknown>('/plan', 'POST', {}),
+    undefined,
+    'El plan empieza hoy',
+  );
 }
 
 // ---------------------------------------------------------------- Metas y rutinas
@@ -151,6 +167,7 @@ export function useSaveProfile() {
     mutationFn: (p: NewProfile) => api<Profile>('/profile', 'POST', p),
     onSuccess: () => {
       haptic.success();
+      notify('Meta actualizada');
       return client.invalidateQueries({queryKey: stateKey});
     },
     onError: () => haptic.error(),
@@ -183,6 +200,7 @@ export function useActivateRoutine() {
     mutationFn: (id: string) => api<Routine>(`/routines/${id}/activate`, 'POST'),
     onSuccess: () => {
       haptic.success();
+      notify('Rutina activada');
       return invalidate();
     },
     onError: () => haptic.error(),
@@ -205,6 +223,7 @@ export function useSaveRoutine() {
       id ? api<Routine>(`/routines/${id}`, 'PUT', input) : api<Routine>('/routines', 'POST', input),
     onSuccess: async () => {
       haptic.success();
+      notify('Rutina guardada');
       await client.invalidateQueries({queryKey: ['exercises']});
       return invalidate();
     },
@@ -216,7 +235,10 @@ export function useDeleteRoutine() {
   const invalidate = useInvalidateTraining();
   return useMutation({
     mutationFn: (id: string) => api<void>(`/routines/${id}`, 'DELETE'),
-    onSuccess: () => invalidate(),
+    onSuccess: () => {
+      notify('Rutina borrada');
+      return invalidate();
+    },
     onError: () => haptic.error(),
   });
 }

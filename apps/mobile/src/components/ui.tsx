@@ -31,7 +31,7 @@ import {Href, router} from 'expo-router';
 import {cssInterop} from 'nativewind';
 import {useDiary} from '../state';
 import {haptic} from '../haptics';
-import {colors, fonts, radius} from './theme';
+import {colors, fonts, radius, useTheme} from './theme';
 import {ChevronLeft, ChevronRight} from './icons';
 
 export {colors, fonts, radius};
@@ -46,15 +46,15 @@ export type TextVariant =
   'heading' | 'subtitle' | 'title' | 'body' | 'small' | 'label' | 'mono' | 'error' | 'number';
 
 const textClass: Record<TextVariant, string> = {
-  heading: 'font-display text-[34px] leading-[38px] tracking-tight text-forest',
+  heading: 'font-display text-[34px] leading-[38px] tracking-tight text-ink',
   subtitle: 'font-sans text-[15px] leading-5 text-muted',
-  title: 'font-sans-bold text-lg leading-6 text-forest',
+  title: 'font-sans-bold text-lg leading-6 text-ink',
   body: 'font-sans text-[15px] leading-[22px] text-body',
   small: 'font-sans text-sm leading-[19px] text-muted',
-  label: 'font-sans-semibold text-sm text-forest',
-  mono: 'font-mono text-[13px] text-forest',
+  label: 'font-sans-semibold text-sm text-ink',
+  mono: 'font-mono text-[13px] text-ink',
   error: 'font-sans-medium text-sm leading-5 text-warning',
-  number: 'font-display text-[32px] leading-[38px] text-forest',
+  number: 'font-display text-[32px] leading-[38px] text-ink',
 };
 
 type TProps = ComponentProps<typeof Text> & {variant?: TextVariant; className?: string};
@@ -78,6 +78,7 @@ export function Page({
   back,
 }: Readonly<{children: ReactNode; back?: {label: string; href: Href}}>) {
   const {busy, state, problem, refresh} = useDiary();
+  const {palette} = useTheme();
   return (
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-surface">
       <ScrollView
@@ -98,9 +99,11 @@ export function Page({
           </Animated.View>
         ) : null}
         {busy && !state ? (
-          <ActivityIndicator color={colors.forest} accessibilityLabel="Cargando diario" />
+          <ActivityIndicator color={palette.ink} accessibilityLabel="Cargando diario" />
         ) : null}
-        {children}
+        <Animated.View entering={FadeInDown.duration(240)} className="gap-4">
+          {children}
+        </Animated.View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -116,7 +119,7 @@ export function BackLink({label, href}: Readonly<{label: string; href: Href}>) {
       className="-mb-1.5 -ml-1.5 min-h-11 flex-row items-center gap-0.5 self-start active:opacity-70"
     >
       <ChevronLeft />
-      <T className="font-sans-semibold text-base text-forest">{label}</T>
+      <T className="font-sans-semibold text-base text-ink">{label}</T>
     </Pressable>
   );
 }
@@ -212,11 +215,14 @@ export function PressableScale({
 }
 
 export type ButtonVariant = 'primary' | 'lime' | 'soft' | 'outline';
-const buttonClass: Record<ButtonVariant, {box: string; text: string; spinner: string}> = {
-  primary: {box: 'border-forest bg-forest', text: 'text-warm', spinner: colors.warm},
-  lime: {box: 'border-lime bg-lime', text: 'text-forest', spinner: colors.forest},
-  soft: {box: 'border-limeSoft bg-limeSoft', text: 'text-forest', spinner: colors.forest},
-  outline: {box: 'border-forest bg-transparent', text: 'text-forest', spinner: colors.forest},
+const buttonClass: Record<
+  ButtonVariant,
+  {box: string; text: string; spinner: 'onAccent' | 'forestDeep' | 'ink'}
+> = {
+  primary: {box: 'border-accent bg-accent', text: 'text-onAccent', spinner: 'onAccent'},
+  lime: {box: 'border-lime bg-lime', text: 'text-forestDeep', spinner: 'forestDeep'},
+  soft: {box: 'border-limeSoft bg-limeSoft', text: 'text-ink', spinner: 'ink'},
+  outline: {box: 'border-ink bg-transparent', text: 'text-ink', spinner: 'ink'},
 };
 
 type ButtonProps = {
@@ -242,6 +248,7 @@ export function Button({
   style,
 }: Readonly<ButtonProps>) {
   const v = buttonClass[variant];
+  const {palette} = useTheme();
   return (
     <PressableScale
       accessibilityRole="button"
@@ -261,7 +268,7 @@ export function Button({
       )}
     >
       {loading ? (
-        <ActivityIndicator color={v.spinner} />
+        <ActivityIndicator color={palette[v.spinner]} />
       ) : (
         <T
           className={cx(
@@ -335,10 +342,10 @@ export function Chip({
 }: Readonly<{label: string; active?: boolean; onPress?: () => void}>) {
   const box = cx(
     'min-h-9 justify-center rounded-pill border-[1.5px] px-3.5',
-    active ? 'border-forest bg-forest' : 'border-borderStrong bg-transparent',
+    active ? 'border-accent bg-accent' : 'border-borderStrong bg-transparent',
   );
   const content = (
-    <T className={cx('font-sans-semibold text-sm', active ? 'text-warm' : 'text-forest')}>
+    <T className={cx('font-sans-semibold text-sm', active ? 'text-onAccent' : 'text-ink')}>
       {label}
     </T>
   );
@@ -367,7 +374,9 @@ export function Badge({label, tone = 'lime'}: Readonly<{label: string; tone?: 'l
         tone === 'lime' ? 'bg-lime' : 'bg-forest',
       )}
     >
-      <T className={cx('font-sans-bold text-xs', tone === 'lime' ? 'text-forest' : 'text-warm')}>
+      <T
+        className={cx('font-sans-bold text-xs', tone === 'lime' ? 'text-forestDeep' : 'text-warm')}
+      >
         {label}
       </T>
     </View>
@@ -386,10 +395,13 @@ export function NumberTag({value}: Readonly<{value: string}>) {
 export function ProgressBar({
   value,
   height = 14,
-  track = colors.track,
-  fill = colors.forest,
+  track,
+  fill,
   label,
 }: Readonly<{value: number; height?: number; track?: string; fill?: string; label?: string}>) {
+  const {palette} = useTheme();
+  track ??= palette.track;
+  fill ??= palette.accent;
   const pct = Math.max(0, Math.min(1, value));
   const width = useSharedValue(0);
   useEffect(() => {
@@ -419,14 +431,11 @@ export function Tip({
   return (
     <View className={cx('gap-1.5 rounded-lg p-4', dark ? 'bg-forest' : 'bg-limeSoft')}>
       <T
-        className={cx(
-          'font-sans-bold text-[17px] leading-[22px]',
-          dark ? 'text-lime' : 'text-forest',
-        )}
+        className={cx('font-sans-bold text-[17px] leading-[22px]', dark ? 'text-lime' : 'text-ink')}
       >
         {title}
       </T>
-      <T className={dark ? 'text-warm' : 'text-forest'}>{body}</T>
+      <T className={dark ? 'text-warm' : 'text-ink'}>{body}</T>
     </View>
   );
 }
@@ -469,13 +478,13 @@ export function DayPills({
             }}
             className={cx(
               'h-[52px] w-[52px] items-center justify-center rounded-full border-[1.5px]',
-              on ? 'border-forest bg-forest' : 'border-borderStrong bg-transparent',
+              on ? 'border-accent bg-accent' : 'border-borderStrong bg-transparent',
             )}
           >
             <T
               className={cx(
                 'text-base',
-                on ? 'font-sans-bold text-warm' : 'font-sans-semibold text-muted',
+                on ? 'font-sans-bold text-onAccent' : 'font-sans-semibold text-muted',
               )}
             >
               {short}
@@ -506,6 +515,7 @@ export function Field({
   ref,
   ...props
 }: Readonly<FieldProps & {ref?: Ref<ComponentRef<typeof TextInput>>}>) {
+  const {palette} = useTheme();
   return (
     <View className="shrink grow gap-1.5">
       <T variant="label">{label}</T>
@@ -514,10 +524,10 @@ export function Field({
           ref={ref}
           accessibilityLabel={label}
           accessibilityHint={error}
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={palette.muted}
           {...props}
           className={cx(
-            'min-h-[52px] rounded-md border bg-paper px-3.5 py-3 font-sans-medium text-base text-forest',
+            'min-h-[52px] rounded-md border bg-paper px-3.5 py-3 font-sans-medium text-base text-ink',
             error ? 'border-warning' : 'border-borderStrong',
             suffix && 'pr-11',
           )}
@@ -554,6 +564,7 @@ export function Sheet({
   onClose,
   children,
 }: Readonly<{title: string; onClose: () => void; children: ReactNode}>) {
+  const {vars: themeVars} = useTheme();
   const offset = useSharedValue(0);
   const drag = Gesture.Pan()
     .activeOffsetY(10)
@@ -570,7 +581,7 @@ export function Sheet({
   const animated = useAnimatedStyle(() => ({transform: [{translateY: offset.get()}]}));
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end">
+      <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end" style={themeVars}>
         <Animated.View
           entering={FadeIn.duration(180)}
           className="absolute inset-0 bg-forestDeep/80"

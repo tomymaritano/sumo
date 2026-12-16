@@ -30,7 +30,7 @@ export default function Milestones() {
                     SEM {s.from}-{s.to}
                   </T>
                 </View>
-                <T className="flex-1 font-sans-bold text-[17px] text-forest">{s.title}</T>
+                <T className="flex-1 font-sans-bold text-[17px] text-ink">{s.title}</T>
                 {now ? <Badge label="Estás acá" /> : null}
               </Row>
               <T>{s.body}</T>

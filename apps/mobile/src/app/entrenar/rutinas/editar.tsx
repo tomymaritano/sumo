@@ -6,7 +6,7 @@ import {message} from '../../../api';
 import {useSaveRoutine} from '../../../state';
 import {resizeDays, setDraft, toInput, useDraft, type DraftDay} from '../../../routineDraft';
 import {fichaFor} from '../../../data/guia';
-import {colors} from '../../../components/theme';
+import {useTheme} from '../../../components/theme';
 import {
   Button,
   Card,
@@ -23,6 +23,7 @@ import {
 
 /** Crear o editar una rutina. También revisa lo que vino de una importación. */
 export default function EditRoutine() {
+  const {palette} = useTheme();
   const d = useDraft();
   const save = useSaveRoutine();
   const [problem, setProblem] = useState('');
@@ -96,13 +97,13 @@ export default function EditRoutine() {
               onPress={() => resizeDays(n)}
               className={cx(
                 'h-11 flex-1 items-center justify-center rounded-[12px]',
-                d.days.length === n ? 'bg-forest' : 'border-[1.5px] border-border bg-paper',
+                d.days.length === n ? 'bg-accent' : 'border-[1.5px] border-border bg-paper',
               )}
             >
               <T
                 className={cx(
                   'font-sans-bold text-base',
-                  d.days.length === n ? 'text-warm' : 'text-forest',
+                  d.days.length === n ? 'text-onAccent' : 'text-ink',
                 )}
               >
                 {n}
@@ -118,7 +119,7 @@ export default function EditRoutine() {
             value={day.label}
             onChangeText={(label) => update(di, (x) => ({...x, label}))}
             maxLength={40}
-            className="py-1 font-sans-bold text-[17px] text-forest"
+            className="py-1 font-sans-bold text-[17px] text-ink"
           />
           {day.exercises.map((e, ei) => (
             <ListItem key={e.key}>
@@ -127,10 +128,10 @@ export default function EditRoutine() {
                 <View className="flex-1 gap-0.5">
                   <T variant="label">{e.name}</T>
                   {e.matched === false ? (
-                    <View className="self-start rounded-pill bg-[#F1E3D3] px-2 py-0.5">
+                    <View className="self-start rounded-pill bg-[#F1E3D3] px-2 py-0.5 dark:bg-[#4A3328]">
                       <T
                         numberOfLines={1}
-                        className="font-sans-bold text-[11px] leading-4 text-forest"
+                        className="font-sans-bold text-[11px] leading-4 text-ink"
                       >
                         Ejercicio propio
                       </T>
@@ -147,9 +148,9 @@ export default function EditRoutine() {
                     }))
                   }
                   placeholder="3 × 10"
-                  placeholderTextColor={colors.muted}
+                  placeholderTextColor={palette.muted}
                   maxLength={40}
-                  className="h-[38px] w-[104px] rounded-[10px] border border-border px-2 text-center font-mono text-[13px] text-forest"
+                  className="h-[38px] w-[104px] rounded-[10px] border border-border px-2 text-center font-mono text-[13px] text-ink"
                 />
                 <Pressable
                   accessibilityRole="button"
@@ -170,12 +171,12 @@ export default function EditRoutine() {
             onPress={() => router.push(`/entrenar/rutinas/agregar?dia=${di}`)}
             className="mt-1.5 h-[46px] items-center justify-center rounded-[12px] border-[1.5px] border-dashed border-limeStrong active:opacity-70"
           >
-            <T className="font-sans-bold text-[15px] text-forest">+ Agregar ejercicio</T>
+            <T className="font-sans-bold text-[15px] text-ink">+ Agregar ejercicio</T>
           </Pressable>
         </Card>
       ))}
       {unmatched ? (
-        <View className="rounded-md bg-[#F1E3D3] p-3.5">
+        <View className="rounded-md bg-[#F1E3D3] p-3.5 dark:bg-[#4A3328]">
           <T>
             <T className="font-sans-bold text-body">
               {unmatched} {unmatched === 1 ? 'ejercicio no está' : 'ejercicios no están'} en

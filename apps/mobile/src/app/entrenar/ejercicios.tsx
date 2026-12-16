@@ -4,7 +4,8 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import {FlashList} from '@shopify/flash-list';
 import {Ficha, fichas} from '../../data/guia';
 import {useDiary} from '../../state';
-import {BackLink, Button, Card, Chip, colors, Heading, LinkRow, Row, T} from '../../components/ui';
+import {BackLink, Button, Card, Chip, Heading, LinkRow, Row, T} from '../../components/ui';
+import {useTheme} from '../../components/theme';
 
 const filters = ['Todos', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie'];
 const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -18,7 +19,7 @@ function ExerciseRow({f}: Readonly<{f: Ficha}>) {
         <T variant="mono" className="w-6 text-[14px] text-muted">
           {f.id}
         </T>
-        <T className="flex-1 font-sans-semibold text-base text-forest">{f.name}</T>
+        <T className="flex-1 font-sans-semibold text-base text-ink">{f.name}</T>
         <T variant="small" className="text-[13px]">
           {f.days.replace(' · alternativa', '')}
         </T>
@@ -41,6 +42,7 @@ function ConnectionNotice() {
 
 /** Índice de las 33 fichas, con búsqueda y filtro por día. */
 export default function Exercises() {
+  const {palette} = useTheme();
   const [query, setQuery] = useState('');
   const [day, setDay] = useState('Todos');
   const matches = fichas.filter(
@@ -65,10 +67,10 @@ export default function Exercises() {
       <TextInput
         accessibilityLabel="Buscar ejercicio"
         placeholder="Buscar ejercicio"
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={palette.muted}
         value={query}
         onChangeText={setQuery}
-        className="min-h-[52px] rounded-md border border-borderStrong bg-paper px-3.5 py-3 font-sans-medium text-base text-forest"
+        className="min-h-[52px] rounded-md border border-borderStrong bg-paper px-3.5 py-3 font-sans-medium text-base text-ink"
       />
       <View className="flex-row flex-wrap items-center gap-2">
         {filters.map((f) => (

@@ -177,7 +177,7 @@ function SetRow({
         <T variant="mono" className="w-[22px] text-[15px] text-muted">
           {index + 1}
         </T>
-        <T className="flex-1 font-sans-semibold text-[17px] text-forest">
+        <T className="flex-1 font-sans-semibold text-[17px] text-ink">
           {isMain ? '' : 'Alt. · '}
           {set.load ? format(set.load) + ' kg × ' : ''}
           {format(set.quantity)} {unitLabel(isMain ? exercise : (exercise.alternative ?? exercise))}
@@ -215,7 +215,7 @@ function ExerciseCard({
           <T variant="title" className="text-[17px]">
             {e.name}
           </T>
-          <T className="font-sans-semibold text-[15px] text-forest">{e.target}</T>
+          <T className="font-sans-semibold text-[15px] text-ink">{e.target}</T>
         </View>
         {ficha ? (
           <Pressable
@@ -331,8 +331,8 @@ export default function Session() {
       />
       {active ? (
         <View className="gap-1 rounded-lg bg-lime p-4">
-          <T className="font-display text-[24px] text-forest">{active.title}</T>
-          <T className="font-sans-semibold text-[15px] text-forest">
+          <T className="font-display text-[24px] text-forestDeep">{active.title}</T>
+          <T className="font-sans-semibold text-[15px] text-forestDeep">
             {today.length === 0
               ? 'Todavía no anotaste series hoy.'
               : `${today.length} ${today.length === 1 ? 'registro' : 'registros'} en la sesión de hoy.`}

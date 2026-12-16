@@ -55,12 +55,12 @@ export function ProfileForm({
                 onPress={() => field.onChange(g)}
                 className={cx(
                   'flex-row items-center gap-3 rounded-md bg-paper p-3.5 active:opacity-80',
-                  field.value === g ? 'border-2 border-forest' : 'border border-border',
+                  field.value === g ? 'border-2 border-ink' : 'border border-border',
                 )}
               >
-                <View className="h-5 w-5 items-center justify-center rounded-full border-2 border-forest">
+                <View className="h-5 w-5 items-center justify-center rounded-full border-2 border-ink">
                   {field.value === g ? (
-                    <View className="h-2.5 w-2.5 rounded-full bg-forest" />
+                    <View className="h-2.5 w-2.5 rounded-full bg-accent" />
                   ) : null}
                 </View>
                 <View className="flex-1 gap-0.5">
@@ -80,7 +80,7 @@ export function ProfileForm({
         render={({field}) => (
           <View className="gap-1.5">
             <T variant="label">Para calcular tus calorías</T>
-            <Row className="gap-1 rounded-[14px] bg-[#ECEBE2] p-1">
+            <Row className="gap-1 rounded-[14px] bg-track p-1">
               {(
                 [
                   ['f', 'Mujer'],
@@ -99,7 +99,7 @@ export function ProfileForm({
                 >
                   <T
                     className={cx(
-                      'text-[15px] text-forest',
+                      'text-[15px] text-ink',
                       field.value === v ? 'font-sans-bold' : 'font-sans-semibold',
                     )}
                   >

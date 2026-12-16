@@ -14,7 +14,7 @@ function ExerciseRow({e}: Readonly<{e: Exercise}>) {
         <T variant="title" className="flex-1 text-base leading-[21px]">
           {e.name}
         </T>
-        <T className="max-w-[120px] text-right font-display text-base leading-[21px] text-forest">
+        <T className="max-w-[120px] text-right font-display text-base leading-[21px] text-ink">
           {e.target}
         </T>
       </Row>
@@ -57,8 +57,8 @@ export default function Day() {
           <View className="rounded-pill bg-forest px-3 py-1.5">
             <T className="font-sans-bold text-[13px] text-warm">Base 40 min</T>
           </View>
-          <View className="rounded-pill border-[1.5px] border-forest px-3 py-[5px]">
-            <T className="font-sans-bold text-[13px] text-forest">Extras hasta 75 min</T>
+          <View className="rounded-pill border-[1.5px] border-ink px-3 py-[5px]">
+            <T className="font-sans-bold text-[13px] text-ink">Extras hasta 75 min</T>
           </View>
         </View>
       ) : null}

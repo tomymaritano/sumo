@@ -1,5 +1,5 @@
 import Svg, {Circle, Path, Rect} from 'react-native-svg';
-import {colors} from './theme';
+import {colors, useTheme} from './theme';
 import {logoPaths} from '@sumo/shared';
 
 /** Marca de Sumo: pesa rusa sobre fondo redondeado. */
@@ -62,21 +62,27 @@ export function ChatIcon({color, size = 24}: IconProps) {
     </Svg>
   );
 }
-export function ChevronRight({color = colors.forest, size = 18}: Partial<IconProps>) {
+export function ChevronRight({color, size = 18}: Partial<IconProps>) {
+  const {palette} = useTheme();
+  color ??= palette.ink;
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20">
       <Path d="M7.5 4.5L13 10l-5.5 5.5" stroke={color} {...stroke} strokeWidth={2.2} />
     </Svg>
   );
 }
-export function ChevronLeft({color = colors.forest, size = 20}: Partial<IconProps>) {
+export function ChevronLeft({color, size = 20}: Partial<IconProps>) {
+  const {palette} = useTheme();
+  color ??= palette.ink;
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20">
       <Path d="M12.5 4.5L7 10l5.5 5.5" stroke={color} {...stroke} strokeWidth={2.2} />
     </Svg>
   );
 }
-export function SendIcon({color = colors.lime, size = 22}: Partial<IconProps>) {
+export function SendIcon({color, size = 22}: Partial<IconProps>) {
+  const {palette} = useTheme();
+  color ??= palette.onAccent;
   return (
     <Svg width={size} height={size} viewBox="0 0 22 22">
       <Path d="M11 18V4M5 10l6-6 6 6" stroke={color} {...stroke} strokeWidth={2.5} />
@@ -126,3 +132,43 @@ export function ScannerArt({width = 300, height = 150}: {width?: number; height?
     </Svg>
   );
 }
+
+/** Íconos de línea que siguen el color del texto (tinta del tema). */
+function Line({d, size = 22, color}: {d: string; size?: number; color?: string}) {
+  const {palette} = useTheme();
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d={d} stroke={color ?? palette.ink} {...stroke} />
+    </Svg>
+  );
+}
+export const SettingsIcon = (p: Partial<IconProps>) => (
+  <Line
+    {...p}
+    d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
+  />
+);
+export const BarcodeIcon = (p: Partial<IconProps>) => (
+  <Line
+    {...p}
+    d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8"
+  />
+);
+export const SearchIcon = (p: Partial<IconProps>) => (
+  <Line {...p} d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" />
+);
+export const CameraIcon = (p: Partial<IconProps>) => (
+  <Line
+    {...p}
+    d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"
+  />
+);
+export const TrashIcon = (p: Partial<IconProps>) => (
+  <Line {...p} d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3" />
+);
+export const PlateIcon = (p: Partial<IconProps>) => (
+  <Line
+    {...p}
+    d="M12 19a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 4v6M3 10v10M21 4c-1.5 1-2 3-2 5h2v11"
+  />
+);

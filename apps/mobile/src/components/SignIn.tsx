@@ -116,7 +116,7 @@ export function SignIn() {
           <>
             <T>
               Te mandamos un código de 6 dígitos a{' '}
-              <Text className="font-sans-semibold text-forest">{email.trim()}</Text>.
+              <Text className="font-sans-semibold text-ink">{email.trim()}</Text>.
             </T>
             <Field
               label="Código"

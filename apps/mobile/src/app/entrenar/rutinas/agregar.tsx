@@ -5,7 +5,7 @@ import {message} from '../../../api';
 import {useExercises} from '../../../state';
 import {key, setDraft, useDraft, type DraftExercise} from '../../../routineDraft';
 import {fichaFor} from '../../../data/guia';
-import {colors} from '../../../components/theme';
+import {useTheme} from '../../../components/theme';
 import {Button, Card, Chip, cx, Field, Heading, Page, Row, T} from '../../../components/ui';
 
 const groups: [string, RegExp][] = [
@@ -19,6 +19,7 @@ const groups: [string, RegExp][] = [
 
 /** Elegir ejercicios de las fichas (o crear uno propio) para un día. */
 export default function AddExercise() {
+  const {palette} = useTheme();
   const {dia} = useLocalSearchParams<{dia: string}>();
   const di = Number(dia) || 0;
   const draft = useDraft();
@@ -82,8 +83,8 @@ export default function AddExercise() {
         value={q}
         onChangeText={setQ}
         placeholder="Buscar ejercicio"
-        placeholderTextColor={colors.muted}
-        className="min-h-[52px] rounded-md border border-borderStrong bg-paper px-3.5 font-sans-medium text-base text-forest"
+        placeholderTextColor={palette.muted}
+        className="min-h-[52px] rounded-md border border-borderStrong bg-paper px-3.5 font-sans-medium text-base text-ink"
       />
       <ScrollView
         horizontal
@@ -112,10 +113,10 @@ export default function AddExercise() {
               <View
                 className={cx(
                   'h-[26px] w-[26px] items-center justify-center rounded-[8px]',
-                  on ? 'bg-forest' : 'border-2 border-borderStrong',
+                  on ? 'bg-accent' : 'border-2 border-borderStrong',
                 )}
               >
-                {on ? <T className="font-sans-bold text-lime">✓</T> : null}
+                {on ? <T className="font-sans-bold text-onAccent">✓</T> : null}
               </View>
               <View className="flex-1">
                 <T variant="label" className="text-base">

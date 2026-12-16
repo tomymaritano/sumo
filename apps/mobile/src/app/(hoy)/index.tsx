@@ -1,11 +1,10 @@
-import {useState} from 'react';
+import {ReactNode, useState} from 'react';
 import {Alert, Linking, Platform, Pressable, Text, View} from 'react-native';
 import {router} from 'expo-router';
 import {Food, format, Macro, Meal, message} from '../../api';
 import {NewMeal, useAddMeal, useDiary, useRemove} from '../../state';
 import {haptic} from '../../haptics';
 import {
-  Button,
   Card,
   Heading,
   ListItem,
@@ -16,7 +15,16 @@ import {
   Sheet,
   T,
 } from '../../components/ui';
-import {ChevronRight, ScannerArt} from '../../components/icons';
+import {
+  BarcodeIcon,
+  CameraIcon,
+  ChevronRight,
+  PlateIcon,
+  SearchIcon,
+  SettingsIcon,
+  TrashIcon,
+} from '../../components/icons';
+import {EmptyState, useCountUp} from '../../components/feedback';
 import {MealEditor, macroKeys} from '../../components/hoy-meal-editor';
 import {BarcodePanel, EstimatePanel, PhotoKind, PhotoPanel} from '../../components/hoy-scan';
 import {blankFood, useTask} from '../../components/hoy-task';
@@ -117,7 +125,18 @@ export default function Today() {
   const sheetError = task.error || (addMeal.error ? message(addMeal.error) : '');
   return (
     <Page>
-      <Heading title="Hoy" subtitle={dateLabel(state?.date)} />
+      <Row className="items-start justify-between">
+        <Heading title="Hoy" subtitle={dateLabel(state?.date)} />
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Ajustes"
+          hitSlop={8}
+          onPress={() => router.push('/ajustes')}
+          className="mt-1 h-11 w-11 items-center justify-center rounded-full border border-border bg-paper active:opacity-70"
+        >
+          <SettingsIcon size={20} />
+        </Pressable>
+      </Row>
       <ProteinSummary
         loaded={!!state}
         protein={totals.protein}
@@ -126,24 +145,44 @@ export default function Today() {
         calories={totals.calories}
         calorieGoal={state?.calorieGoal ?? null}
       />
-      <ScanCard disabled={!state} onPress={() => open('barcode')} />
-      <View className="flex-row gap-2.5">
-        <Button
-          label="Buscar comida"
-          variant="lime"
-          onPress={() => router.push('/buscar')}
+      <View className="gap-2.5">
+        <T variant="title" accessibilityRole="header">
+          Agregar comida
+        </T>
+        <Row className="gap-2.5">
+          <ActionTile
+            label="Escanear"
+            hint="Envases"
+            icon={<BarcodeIcon size={26} />}
+            disabled={!state}
+            onPress={() => open('barcode')}
+          />
+          <ActionTile
+            label="Buscar"
+            hint="Platos caseros"
+            icon={<SearchIcon size={26} />}
+            disabled={!state}
+            onPress={() => router.push('/buscar')}
+          />
+          <ActionTile
+            label="Foto"
+            hint="Plato o etiqueta"
+            icon={<CameraIcon size={26} />}
+            disabled={!state}
+            onPress={() => open('photo')}
+          />
+        </Row>
+        <Pressable
+          accessibilityRole="button"
           disabled={!state}
-          className="flex-1"
-        />
-        <Button label="Foto" variant="outline" onPress={() => open('photo')} disabled={!state} />
+          onPress={() => open('editor')}
+          className="min-h-11 items-center justify-center self-center px-3 active:opacity-70"
+        >
+          <T variant="label" className="text-muted underline">
+            O cargala a mano
+          </T>
+        </Pressable>
       </View>
-      <Button
-        label="Cargar a mano"
-        variant="outline"
-        compact
-        onPress={() => open('editor')}
-        disabled={!state}
-      />
       <MealList meals={meals} totals={totals} removing={removeMeal.isPending} onRemove={remove} />
       <FoodDataCredit />
       {removeMeal.error && !panel ? <T variant="error">{message(removeMeal.error)}</T> : null}
@@ -192,10 +231,11 @@ function ProteinSummary({
   calories: number;
   calorieGoal: number | null;
 }>) {
+  const shown = useCountUp(protein);
   return (
-    <Card>
+    <Card className="gap-3">
       <Row className="justify-between">
-        <T variant="label" className="text-muted">
+        <T variant="label" className="uppercase tracking-wide text-muted">
           Proteína
         </T>
         <Pressable
@@ -208,38 +248,74 @@ function ProteinSummary({
           <ChevronRight size={16} />
         </Pressable>
       </Row>
-      <T variant="number">
-        {loaded ? format(protein) : '—'} de {goal} g
-      </T>
+      <Row className="items-end gap-1.5">
+        <T variant="number" className="text-[40px] leading-[44px]">
+          {loaded ? format(Math.round(shown * 10) / 10) : '—'}
+        </T>
+        <T variant="subtitle" className="mb-1.5">
+          de {goal} g
+        </T>
+      </Row>
       <ProgressBar
         value={protein / goal}
         label={`Proteína: ${format(protein)} de ${goal} gramos`}
       />
-      {calorieGoal ? (
-        <T variant="small">
-          {format(calories)} de {format(calorieGoal)} kcal
-          {calorieGoal - calories > 0 ? ` · te quedan ${format(calorieGoal - calories)}` : ''}
-        </T>
-      ) : null}
       <T variant="small">{proteinStatus(loaded, Math.max(0, goal - protein), unknown)}</T>
+      {calorieGoal ? (
+        <View className="gap-1.5 border-t border-border pt-3">
+          <Row className="justify-between">
+            <T variant="label" className="uppercase tracking-wide text-muted">
+              Calorías
+            </T>
+            <T variant="small">
+              {format(calories)} de {format(calorieGoal)} kcal
+            </T>
+          </Row>
+          <ProgressBar
+            value={calories / calorieGoal}
+            height={8}
+            fill={calories > calorieGoal ? '#C9A46B' : undefined}
+            label={`Calorías: ${format(calories)} de ${format(calorieGoal)}`}
+          />
+        </View>
+      ) : null}
     </Card>
   );
 }
 
-function ScanCard({disabled, onPress}: Readonly<{disabled: boolean; onPress: () => void}>) {
+/** One way of adding a meal: big icon, short label, a hint below. */
+function ActionTile({
+  label,
+  hint,
+  icon,
+  disabled,
+  onPress,
+}: Readonly<{
+  label: string;
+  hint: string;
+  icon: ReactNode;
+  disabled: boolean;
+  onPress: () => void;
+}>) {
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel="Escanear código de barras"
+      accessibilityLabel={`${label}: ${hint}`}
       accessibilityState={{disabled}}
       disabled={disabled}
-      onPress={onPress}
-      className="h-[200px] items-center justify-center overflow-hidden rounded-lg bg-forest"
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}
+      className="flex-1 items-center gap-1.5 rounded-lg border border-border bg-paper px-2 py-4"
     >
-      <ScannerArt width={350} height={200} />
-      <View className="absolute bottom-3.5 rounded-pill bg-lime px-3.5 py-1.5">
-        <T className="font-sans-bold text-sm text-forest">Escanear código</T>
-      </View>
+      <View className="h-12 w-12 items-center justify-center rounded-full bg-limeSoft">{icon}</View>
+      <T variant="label" className="text-[15px]">
+        {label}
+      </T>
+      <T variant="small" className="text-center text-xs leading-4">
+        {hint}
+      </T>
     </PressableScale>
   );
 }
@@ -266,7 +342,13 @@ function MealList({
           {format(totals.fat)} g grasas
         </T>
       </View>
-      {meals.length === 0 ? <T>Todavía no registraste comidas.</T> : null}
+      {meals.length === 0 ? (
+        <EmptyState
+          title="Todavía no anotaste comidas"
+          body="Escaneá un envase, buscá un plato o sacale una foto. Con eso ya ves cuánta proteína te falta."
+          icon={<PlateIcon size={26} />}
+        />
+      ) : null}
       {[...meals].reverse().map((m) => (
         <ListItem key={m.id}>
           <MealRow meal={m} disabled={removing} onRemove={() => onRemove(m)} />
@@ -295,14 +377,17 @@ function MealRow({
           {meal.source === 'plate' ? ' · estimado' : meal.source === 'dish' ? ' · aproximado' : ''}
         </T>
       </View>
-      <Button
-        variant="outline"
-        compact
-        label="Eliminar"
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Eliminar ${meal.name}`}
+        hitSlop={6}
         // An optimistic row has no server id yet, so it can't be deleted.
         disabled={disabled || meal.id.startsWith('tmp-')}
         onPress={onRemove}
-      />
+        className="h-11 w-11 items-center justify-center rounded-full active:bg-limeSoft disabled:opacity-40"
+      >
+        <TrashIcon size={20} />
+      </Pressable>
     </View>
   );
 }
@@ -314,7 +399,7 @@ function FoodDataCredit() {
       <Text
         accessibilityRole="link"
         onPress={() => void Linking.openURL('https://world.openfoodfacts.org/')}
-        className="text-forest underline"
+        className="text-ink underline"
       >
         Open Food Facts
       </Text>{' '}

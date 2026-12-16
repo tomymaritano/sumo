@@ -39,11 +39,11 @@ export default function Goal() {
           <Row>
             <Card className="flex-1">
               <T variant="small">Proteína</T>
-              <T className="font-display text-[26px] text-forest">{p.protein} g</T>
+              <T className="font-display text-[26px] text-ink">{p.protein} g</T>
             </Card>
             <Card className="flex-1">
               <T variant="small">Peso al empezar</T>
-              <T className="font-display text-[26px] text-forest">{format(p.weightKg)} kg</T>
+              <T className="font-display text-[26px] text-ink">{format(p.weightKg)} kg</T>
             </Card>
           </Row>
           <Card>

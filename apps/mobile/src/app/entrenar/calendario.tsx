@@ -132,7 +132,7 @@ export default function Calendar() {
           })}
         </View>
         <Row className="flex-wrap gap-4">
-          <Legend swatch="bg-forest" label="Fuerza" />
+          <Legend swatch="bg-strength" label="Fuerza" />
           <Legend swatch="bg-lime" label="Solo cardio" />
           <Row className="gap-1.5">
             <View className="h-1.5 w-1.5 rounded-full bg-limeStrong" />
@@ -235,16 +235,16 @@ function DayCell({
       <View
         className={cx(
           'flex-1 items-center justify-center gap-0.5 rounded-[12px]',
-          kind === 'fuerza' ? 'bg-forest' : kind === 'cardio' ? 'bg-lime' : 'bg-transparent',
+          kind === 'fuerza' ? 'bg-strength' : kind === 'cardio' ? 'bg-lime' : 'bg-transparent',
           (active || isToday) && 'border-2',
-          active ? 'border-limeStrong' : 'border-forest',
+          active ? 'border-limeStrong' : 'border-ink',
         )}
       >
         <T
           className={cx(
             'text-[15px]',
             kind ? 'font-sans-bold' : 'font-sans-medium',
-            kind === 'fuerza' ? 'text-warm' : 'text-forest',
+            kind === 'fuerza' ? 'text-warm' : kind === 'cardio' ? 'text-forestDeep' : 'text-ink',
           )}
         >
           {day}
@@ -267,7 +267,7 @@ function Legend({swatch, label}: Readonly<{swatch: string; label: string}>) {
 function Stat({value, label}: Readonly<{value: string; label: string}>) {
   return (
     <View className="flex-1 gap-0.5 rounded-md bg-limeSoft p-3">
-      <T className="font-display text-[26px] text-forest">{value}</T>
+      <T className="font-display text-[26px] text-ink">{value}</T>
       <T variant="small" className="text-[13px]">
         {label}
       </T>

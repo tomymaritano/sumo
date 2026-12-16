@@ -105,7 +105,14 @@ export default function Compare() {
                       slot === 'b' ? 'bg-lime' : 'bg-paper',
                     )}
                   >
-                    <T className="font-sans-bold text-[13px] text-forest">Semana {photo?.week}</T>
+                    <T
+                      className={cx(
+                        'font-sans-bold text-[13px]',
+                        slot === 'b' ? 'text-forestDeep' : 'text-ink',
+                      )}
+                    >
+                      Semana {photo?.week}
+                    </T>
                   </View>
                 </View>
                 {photo ? (

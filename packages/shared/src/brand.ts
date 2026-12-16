@@ -3,6 +3,8 @@
 import tokens from './tokens.json';
 
 export const colors = tokens.colors;
+/** Colors that change in dark mode; the rest stay the same. */
+export const darkColors = tokens.dark;
 export const radius = tokens.radius;
 export const fontFamilies = tokens.fonts;
 

@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {LayoutChangeEvent, View} from 'react-native';
 import Svg, {Circle, Line, Path, Text as SvgText} from 'react-native-svg';
 import {format} from '../api';
-import {colors, fonts} from './theme';
+import {fonts, useTheme} from './theme';
 import {cx, T} from './ui';
 
 export type Point = {x: number; y: number};
@@ -20,6 +20,7 @@ export function LineChart({
   height?: number;
 }>) {
   const [width, setWidth] = useState(0);
+  const {palette: colors} = useTheme();
   const onLayout = (e: LayoutChangeEvent) => setWidth(Math.round(e.nativeEvent.layout.width));
   const description =
     `${label}. ` + points.map((p) => `semana ${p.x}: ${format(p.y)} ${unit}`).join('; ');
@@ -73,7 +74,7 @@ export function LineChart({
           ))}
           <Path
             d={path}
-            stroke={colors.forest}
+            stroke={colors.accent}
             strokeWidth={3}
             fill="none"
             strokeLinejoin="round"
@@ -85,15 +86,15 @@ export function LineChart({
               cx={px(p.x)}
               cy={py(p.y)}
               r={p === last ? 6 : 4}
-              fill={p === last ? colors.lime : colors.forest}
-              stroke={colors.forest}
+              fill={p === last ? colors.lime : colors.accent}
+              stroke={colors.accent}
               strokeWidth={2}
             />
           ))}
           <SvgText
             x={Math.min(Math.max(px(last.x), 30), width - 30)}
             y={py(last.y) - 12}
-            fill={colors.forest}
+            fill={colors.ink}
             fontSize={14}
             fontFamily={fonts.bold}
             textAnchor="middle"
@@ -135,9 +136,10 @@ export function Delta({
         className={cx(
           'rounded-pill px-2.5 py-1',
           diff === 0 ? 'bg-track' : good ? 'bg-lime' : 'bg-[#F1E3D3]',
+          diff !== 0 && 'text-forestDeep',
         )}
       >
-        <T className="font-sans-bold text-sm text-forest">
+        <T className={cx('font-sans-bold text-sm', diff === 0 ? 'text-ink' : 'text-forestDeep')}>
           {sign}
           {format(Math.abs(diff))} {unit}
         </T>

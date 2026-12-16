@@ -10,7 +10,7 @@ import {confirm} from '../../../components/confirm';
 function Stat({v, l}: Readonly<{v: string; l: string}>) {
   return (
     <Card className="flex-1 items-center gap-0.5 py-2.5">
-      <T className="font-display text-[22px] text-forest">{v}</T>
+      <T className="font-display text-[22px] text-ink">{v}</T>
       <T variant="small">{l}</T>
     </Card>
   );

@@ -8,7 +8,7 @@ import {api, type ImportedRoutine, message} from '../../../api';
 import {useDiary} from '../../../state';
 import {draftFromImport} from '../../../routineDraft';
 import {haptic} from '../../../haptics';
-import {colors} from '../../../components/theme';
+import {useTheme} from '../../../components/theme';
 import {Button, cx, Heading, Page, T, Tip} from '../../../components/ui';
 
 type Kind = 'image' | 'pdf' | 'text';
@@ -59,6 +59,7 @@ async function pick(kind: Kind, camera: boolean): Promise<string | null> {
 
 /** Importar la rutina del profe desde foto, PDF o texto. */
 export default function ImportRoutine() {
+  const {palette} = useTheme();
   const {state} = useDiary();
   const [kind, setKind] = useState<Kind>('image');
   const [text, setText] = useState('');
@@ -96,11 +97,11 @@ export default function ImportRoutine() {
             onPress={() => setKind(o.k)}
             className={cx(
               'flex-row gap-3 rounded-lg bg-paper p-4 active:opacity-80',
-              kind === o.k ? 'border-2 border-forest' : 'border border-border',
+              kind === o.k ? 'border-2 border-ink' : 'border border-border',
             )}
           >
-            <View className="mt-0.5 h-5 w-5 items-center justify-center rounded-full border-2 border-forest">
-              {kind === o.k ? <View className="h-2.5 w-2.5 rounded-full bg-forest" /> : null}
+            <View className="mt-0.5 h-5 w-5 items-center justify-center rounded-full border-2 border-ink">
+              {kind === o.k ? <View className="h-2.5 w-2.5 rounded-full bg-accent" /> : null}
             </View>
             <View className="flex-1 gap-1">
               <T variant="title" className="text-[17px]">
@@ -147,9 +148,9 @@ export default function ImportRoutine() {
             onChangeText={setText}
             maxLength={20000}
             placeholder={'Lunes: press plano 4x10, remo 4x10…\nMiércoles: sentadilla 4x8…'}
-            placeholderTextColor={colors.muted}
+            placeholderTextColor={palette.muted}
             textAlignVertical="top"
-            className="min-h-40 rounded-md border border-borderStrong bg-paper p-3.5 font-sans text-base text-forest"
+            className="min-h-40 rounded-md border border-borderStrong bg-paper p-3.5 font-sans text-base text-ink"
           />
           <Button
             label="Leer rutina"

@@ -72,9 +72,9 @@ function PressChart({state}: Readonly<{state: State}>) {
     >
       {points.map((p, i) => (
         <View key={p.week} className="h-full flex-1 justify-end gap-1.5">
-          <T className="text-center font-display text-lg text-forest">{format(p.load)} kg</T>
+          <T className="text-center font-display text-lg text-ink">{format(p.load)} kg</T>
           <View
-            className={cx('rounded-[8px]', i === points.length - 1 ? 'bg-forest' : 'bg-limeStrong')}
+            className={cx('rounded-[8px]', i === points.length - 1 ? 'bg-accent' : 'bg-limeStrong')}
             // Bar height scales with the load.
             style={{height: 36 + (max === min ? 50 : ((p.load - min) / (max - min)) * 70)}}
           />
@@ -93,7 +93,7 @@ function KneePicker({value, onChange}: Readonly<{value?: Knee; onChange: (k?: Kn
   return (
     <View className="gap-1.5">
       <T variant="label">Rodilla al día siguiente</T>
-      <View accessibilityRole="radiogroup" className="flex-row gap-1 rounded-md bg-[#ECEBE2] p-1">
+      <View accessibilityRole="radiogroup" className="flex-row gap-1 rounded-md bg-track p-1">
         {knees.map(([k, label]) => {
           const on = value === k;
           return (
@@ -108,10 +108,7 @@ function KneePicker({value, onChange}: Readonly<{value?: Knee; onChange: (k?: Kn
               )}
             >
               <T
-                className={cx(
-                  'text-[15px] text-forest',
-                  on ? 'font-sans-bold' : 'font-sans-semibold',
-                )}
+                className={cx('text-[15px] text-ink', on ? 'font-sans-bold' : 'font-sans-semibold')}
               >
                 {label}
               </T>
@@ -197,11 +194,7 @@ function WeekForm({current, ready}: Readonly<{current?: Checkin; ready: boolean}
         onPress={() => void submit()}
       />
       {saved ? (
-        <T
-          variant="small"
-          accessibilityLiveRegion="polite"
-          className="font-sans-semibold text-forest"
-        >
+        <T variant="small" accessibilityLiveRegion="polite" className="font-sans-semibold text-ink">
           Semana guardada.
         </T>
       ) : null}

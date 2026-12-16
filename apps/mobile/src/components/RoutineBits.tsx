@@ -6,7 +6,7 @@ import {T} from './ui';
 export function GoalTag({goal}: Readonly<{goal: Goal}>) {
   return (
     <View className="self-start rounded-pill bg-lime px-2.5 py-[3px]">
-      <T className="font-sans-bold text-xs text-forest">{goalNames[goal]}</T>
+      <T className="font-sans-bold text-xs text-forestDeep">{goalNames[goal]}</T>
     </View>
   );
 }

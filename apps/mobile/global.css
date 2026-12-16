@@ -1,3 +1,38 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Default (light) values for the themed colors. The app also sets them per
+   scheme with vars() on the root view, which is what native platforms use. */
+@layer base {
+  :root {
+    --c-surface: 251 250 245;
+    --c-paper: 255 255 255;
+    --c-border: 226 223 210;
+    --c-borderStrong: 201 205 187;
+    --c-track: 228 230 214;
+    --c-muted: 74 97 82;
+    --c-body: 44 69 53;
+    --c-limeSoft: 231 237 207;
+    --c-warning: 139 53 40;
+    --c-ink: 31 61 43;
+    --c-accent: 31 61 43;
+    --c-onAccent: 246 243 234;
+    --c-strength: 31 61 43;
+  }
+  .dark:root {
+    --c-surface: 14 23 17;
+    --c-paper: 22 35 26;
+    --c-border: 38 58 44;
+    --c-borderStrong: 59 82 66;
+    --c-track: 38 56 43;
+    --c-muted: 157 176 162;
+    --c-body: 213 221 208;
+    --c-limeSoft: 34 51 31;
+    --c-warning: 240 164 147;
+    --c-ink: 238 241 228;
+    --c-accent: 214 232 156;
+    --c-onAccent: 20 38 27;
+    --c-strength: 110 158 111;
+  }
+}

@@ -4,7 +4,8 @@ import {KeyboardAvoidingView} from 'react-native-keyboard-controller';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {Answer, api, message} from '../api';
 import {useDiary} from '../state';
-import {Button, Card, colors, cx, Heading, ListItem, PressableScale, T} from '../components/ui';
+import {Button, Card, cx, Heading, ListItem, PressableScale, T} from '../components/ui';
+import {useTheme} from '../components/theme';
 import {SendIcon} from '../components/icons';
 
 const prompts = [
@@ -17,8 +18,8 @@ type Reply = {id: number; question: string; response?: Answer; error?: string};
 
 function Question({text}: Readonly<{text: string}>) {
   return (
-    <View className="max-w-[82%] self-end rounded-[20px] rounded-br-[6px] bg-forest px-4 py-3">
-      <T className="font-sans-medium text-[17px] leading-[23px] text-warm">{text}</T>
+    <View className="max-w-[82%] self-end rounded-[20px] rounded-br-[6px] bg-accent px-4 py-3">
+      <T className="font-sans-medium text-[17px] leading-[23px] text-onAccent">{text}</T>
     </View>
   );
 }
@@ -37,12 +38,12 @@ function Response({response, error}: Readonly<Pick<Reply, 'response' | 'error'>>
         <>
           <T
             accessibilityLiveRegion="polite"
-            className="font-sans-medium text-[17px] leading-[23px] text-forest"
+            className="font-sans-medium text-[17px] leading-[23px] text-forestDeep"
           >
             {response?.answer}
           </T>
           {response?.mode === 'ai' ? null : (
-            <T variant="small" className="text-xs text-forest">
+            <T variant="small" className="text-xs text-ink">
               {response?.mode === 'local-fallback'
                 ? 'Respuesta local · el asistente no respondió'
                 : 'Respuesta local'}
@@ -65,7 +66,7 @@ function Prompts({disabled, onPick}: Readonly<{disabled: boolean; onPick: (p: st
           onPress={() => onPick(p)}
           className="min-h-10 justify-center rounded-pill border-[1.5px] border-borderStrong px-3.5"
         >
-          <T className="font-sans-semibold text-sm text-forest">{p}</T>
+          <T className="font-sans-semibold text-sm text-ink">{p}</T>
         </PressableScale>
       ))}
     </ScrollView>
@@ -74,6 +75,7 @@ function Prompts({disabled, onPick}: Readonly<{disabled: boolean; onPick: (p: st
 
 /** Chat sobre el historial: preguntas y respuestas en burbujas. */
 export default function Chat() {
+  const {palette} = useTheme();
   const {state, problem, refresh, busy: loading} = useDiary();
   const [question, setQuestion] = useState('');
   const [replies, setReplies] = useState<Reply[]>([]);
@@ -134,7 +136,7 @@ export default function Chat() {
             </Card>
           ) : null}
           {loading && !state ? (
-            <ActivityIndicator color={colors.forest} accessibilityLabel="Cargando diario" />
+            <ActivityIndicator color={palette.ink} accessibilityLabel="Cargando diario" />
           ) : null}
           {replies.length === 0 ? (
             <Prompts disabled={disabled} onPick={(p) => void send(p)} />
@@ -163,14 +165,14 @@ export default function Chat() {
           <TextInput
             accessibilityLabel="Tu pregunta"
             placeholder="Preguntá algo…"
-            placeholderTextColor={colors.muted}
+            placeholderTextColor={palette.muted}
             value={question}
             onChangeText={setQuestion}
             maxLength={600}
             onSubmitEditing={() => void send(question)}
             returnKeyType="send"
             submitBehavior="submit"
-            className="min-h-[52px] flex-1 rounded-md border border-borderStrong bg-paper px-3.5 py-3 font-sans-medium text-base text-forest"
+            className="min-h-[52px] flex-1 rounded-md border border-borderStrong bg-paper px-3.5 py-3 font-sans-medium text-base text-ink"
           />
           <Pressable
             accessibilityRole="button"
@@ -179,11 +181,11 @@ export default function Chat() {
             disabled={!canSend}
             onPress={() => void send(question)}
             className={cx(
-              'h-[52px] w-[52px] items-center justify-center rounded-2xl bg-forest active:opacity-70',
+              'h-[52px] w-[52px] items-center justify-center rounded-2xl bg-accent active:opacity-70',
               !canSend && 'opacity-50',
             )}
           >
-            {busy ? <ActivityIndicator color={colors.warm} /> : <SendIcon />}
+            {busy ? <ActivityIndicator color={palette.onAccent} /> : <SendIcon />}
           </Pressable>
         </View>
       </KeyboardAvoidingView>
