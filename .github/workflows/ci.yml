@@ -65,8 +65,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      # Astro needs esbuild/sharp install scripts, so this job keeps them.
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run typecheck -w @sumo/web
       - run: npm run build -w @sumo/web
 
