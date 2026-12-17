@@ -9,7 +9,8 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/sumo .
 # Static binary on distroless: no shell, runs as an unprivileged user.
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
 COPY --from=build /out/sumo /sumo
-ENV APP_ADDR=0.0.0.0:8080
+# Railway sets PORT at runtime; 8080 is the default for a plain `docker run`.
+ENV PORT=8080
 EXPOSE 8080
 USER nonroot:nonroot
 ENTRYPOINT ["/sumo"]
