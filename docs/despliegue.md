@@ -1,6 +1,6 @@
 # Despliegue
 
-Esta guía pone Sumo en producción: Supabase para cuentas y datos, Fly.io para la API en Go, Vercel para la web y EAS para publicar la app. Cada paso indica dónde se configura y qué valor va en cada lugar. Ningún secreto va al repositorio.
+Esta guía pone Sumo en producción: Supabase para cuentas y datos, Railway para la API en Go, Vercel para la web y EAS para publicar la app. Cada paso indica dónde se configura y qué valor va en cada lugar. Ningún secreto va al repositorio.
 
 ## 1. Supabase
 
@@ -13,23 +13,25 @@ Esta guía pone Sumo en producción: Supabase para cuentas y datos, Fly.io para 
 5. En Project Settings → API Keys, anotá:
    - la URL del proyecto, `https://<ref>.supabase.co`;
    - la clave publicable (`sb_publishable_…`), que va en la app;
-   - la clave secreta (`sb_secret_…`), que va solo en Fly.
-6. En Connect, copiá la cadena del pooler de transacciones (puerto 6543). Es el `DATABASE_URL` de Fly.
+   - la clave secreta (`sb_secret_…`), que va solo en Railway.
+6. En Connect, copiá la cadena del pooler de transacciones (puerto 6543). Es el `DATABASE_URL` de Railway.
 
-## 2. API en Fly.io
+## 2. API en Railway
 
-1. Instalá flyctl e iniciá sesión: `fly auth login`.
-2. Desde `server/`, creá la app: `fly apps create sumo-api`. Si el nombre está tomado, cambiá `app` en `server/fly.toml`.
-3. Cargá los secretos:
+1. En Railway, creá un proyecto nuevo con **New Project → Deploy from GitHub repo** y elegí `tomymaritano/sumo`.
+2. En el servicio, en **Settings**:
+   - **Root Directory:** `/server`
+   - **Config file path:** `/server/railway.json`. Railway no busca el archivo dentro de Root Directory, por eso va la ruta completa.
+   - **Branch:** `main`, con **Wait for CI** activado, así no despliega un commit con checks en rojo.
+3. En **Variables**, cargá los secretos. No cargues `PORT`: Railway lo pone solo y el servidor lo usa.
 
-       fly secrets set -a sumo-api \
-         SUPABASE_URL=https://<ref>.supabase.co \
-         SUPABASE_SECRET_KEY=sb_secret_... \
-         DATABASE_URL='postgresql://...:6543/postgres' \
-         OPENAI_API_KEY=sk-...
+       SUPABASE_URL=https://<ref>.supabase.co
+       SUPABASE_SECRET_KEY=sb_secret_...
+       DATABASE_URL=postgresql://...:6543/postgres
+       OPENAI_API_KEY=sk-...
 
-4. Primer deploy: `fly deploy` desde `server/`. Verificá con `curl https://sumo-api.fly.dev/health`.
-5. Para deployar en cada merge a main, creá un token con `fly tokens create deploy -a sumo-api`. En GitHub, en Settings → Environments, creá el entorno `production` y cargá el token como secreto `FLY_API_TOKEN`. Conviene exigir tu aprobación en ese entorno para que ningún deploy salga solo.
+4. En **Networking**, generá un dominio público. Verificá con `curl https://<tu-servicio>.up.railway.app/health`.
+5. Cada merge a main que toque `server/` despliega solo (`watchPatterns` en `server/railway.json`). Railway espera que `/health` responda antes de pasar el tráfico a la versión nueva.
 
 | Variable | Uso |
 | --- | --- |
@@ -50,7 +52,7 @@ Esta guía pone Sumo en producción: Supabase para cuentas y datos, Fly.io para 
 1. Instalá la CLI e iniciá sesión: `npm i -g eas-cli` y `eas login`. Desde `apps/mobile`, vinculá el proyecto con `eas init`.
 2. Cargá las variables públicas en los entornos `preview` y `production`:
 
-       eas env:create --environment production --visibility plaintext --name EXPO_PUBLIC_API_URL --value https://sumo-api.fly.dev
+       eas env:create --environment production --visibility plaintext --name EXPO_PUBLIC_API_URL --value https://<tu-servicio>.up.railway.app
        eas env:create --environment production --visibility plaintext --name EXPO_PUBLIC_SUPABASE_URL --value https://<ref>.supabase.co
        eas env:create --environment production --visibility plaintext --name EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY --value sb_publishable_...
        eas env:create --environment production --visibility plaintext --name EXPO_PUBLIC_WEB_URL --value https://<tu-web>.vercel.app

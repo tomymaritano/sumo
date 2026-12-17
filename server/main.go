@@ -417,8 +417,21 @@ func (s *server) authorize(w http.ResponseWriter, r *http.Request, token string)
 	return r.WithContext(withUser(r.Context(), user)), true
 }
 
+// listenAddr picks the address to serve on. APP_ADDR wins; otherwise a
+// platform-provided PORT (Railway, Render) means listen on all interfaces;
+// with neither, stay on loopback so a local run is never exposed.
+func listenAddr(getenv func(string) string) string {
+	if a := getenv("APP_ADDR"); a != "" {
+		return a
+	}
+	if p := getenv("PORT"); p != "" {
+		return net.JoinHostPort("0.0.0.0", p)
+	}
+	return "127.0.0.1:8080"
+}
+
 func main() {
-	addr := env("APP_ADDR", "127.0.0.1:8080")
+	addr := listenAddr(os.Getenv)
 	token := os.Getenv("APP_TOKEN")
 	supabaseURL := os.Getenv("SUPABASE_URL")
 	host, _, err := net.SplitHostPort(addr)
