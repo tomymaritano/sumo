@@ -5,7 +5,8 @@
     "version": "0.1.0",
     "scheme": "sumo",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
     "plugins": [
       "expo-router",
       [
@@ -24,7 +25,20 @@
         }
       ],
       "expo-apple-authentication",
-      "expo-image"
+      "expo-image",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#1F3D2B",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0E1711"
+          }
+        }
+      ]
     ],
     "web": {
       "bundler": "metro",
@@ -40,7 +54,11 @@
     },
     "android": {
       "package": "com.tomymaritano.sumo",
-      "permissions": ["CAMERA"]
+      "permissions": ["CAMERA"],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1F3D2B"
+      }
     }
   }
 }

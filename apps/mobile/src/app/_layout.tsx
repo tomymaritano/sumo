@@ -6,6 +6,7 @@ import {KeyboardProvider} from 'react-native-keyboard-controller';
 import {StatusBar} from 'expo-status-bar';
 import {ColorValue, Text, View} from 'react-native';
 import {useFonts} from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
   Inter_400Regular,
@@ -22,6 +23,10 @@ import {ProfileGate} from '../components/Onboarding';
 import {Toaster} from '../components/feedback';
 import {colors as brand, fonts, loadAppearance, useTheme} from '../components/theme';
 import {ChatIcon, ProgressIcon, TodayIcon, TrainIcon} from '../components/icons';
+
+// Keep the native splash up until the fonts are ready, so the first frame
+// is the real UI instead of a blank screen.
+void SplashScreen.preventAutoHideAsync();
 
 type IconComponent = (props: {color: string}) => React.JSX.Element;
 function tab(title: string, Icon: IconComponent) {
@@ -65,7 +70,11 @@ export default function Layout() {
   useEffect(() => {
     void loadAppearance();
   }, []);
-  if (!loaded && !fontError) return <View style={[{flex: 1}, vars]} className="bg-surface" />;
+  const ready = loaded || !!fontError;
+  useEffect(() => {
+    if (ready) SplashScreen.hide();
+  }, [ready]);
+  if (!ready) return <View style={[{flex: 1}, vars]} className="bg-surface" />;
   return (
     <GestureHandlerRootView style={{flex: 1}}>
       <View style={[{flex: 1}, vars]} className="bg-surface">
