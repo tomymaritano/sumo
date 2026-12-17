@@ -1,21 +1,12 @@
-// Sumo brand tokens, shared by the mobile app and the marketing site.
-export const colors = {
-  forest: '#1F3D2B',
-  forestDeep: '#14261B',
-  lime: '#D6E89C',
-  limeStrong: '#AFC76A',
-  limeSoft: '#E7EDCF',
-  warm: '#F6F3EA',
-  surface: '#FBFAF5',
-  paper: '#FFFFFF',
-  border: '#E2DFD2',
-  borderStrong: '#C9CDBB',
-  track: '#E4E6D6',
-  muted: '#4A6152',
-  body: '#2C4535',
-  onForest: '#DCE3D6',
-  warning: '#8B3528',
-} as const;
+// Sumo brand tokens, shared by the mobile app, Tailwind and the marketing site.
+// tokens.json is the single source; edit values there.
+import tokens from './tokens.json';
+
+export const colors = tokens.colors;
+/** Colors that change in dark mode; the rest stay the same. */
+export const darkColors = tokens.dark;
+export const radius = tokens.radius;
+export const fontFamilies = tokens.fonts;
 
 export type ColorName = keyof typeof colors;
 

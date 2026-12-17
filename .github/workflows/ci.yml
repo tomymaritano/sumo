@@ -62,6 +62,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run typecheck -w @sumo/shared -w @sumo/mobile
       - run: npm run lint -w @sumo/mobile
+      - run: npm run format:check
+      - run: npm test -w @sumo/mobile -- --ci
       # Use the locked local binary: npx could fetch an unpinned package.
       - run: ../../node_modules/.bin/expo export --platform web
         working-directory: apps/mobile

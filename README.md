@@ -11,6 +11,14 @@ La app tiene cuatro pestañas:
 - **Progreso**: la mejor serie del press inclinado por semana y el registro semanal de peso, cintura y rodilla. «Tendencias» grafica peso, cintura y press por semana. «Fotos al espejo» guía frente, perfil y espalda con una silueta, una foto por pose y semana, y «Comparar» las pone lado a lado. Las fotos se guardan solo en el teléfono, en la carpeta de documentos de la app, y nunca se suben al servidor. En la web quedan en memoria. «Cuándo ver avances» marca la etapa actual del plan.
 - **Chat**: preguntas sobre tu historial con respuestas en burbujas.
 
+Además:
+
+- **Primer uso**: con cuenta, antes de las pestañas se carga el objetivo (bajar grasa, ganar músculo, ganar fuerza o empezar de cero), el año de nacimiento, el peso y la altura. En modo local es opcional, desde «Tu meta».
+- **Tu meta**: calorías y proteína del día. La meta inicial usa Mifflin-St Jeor con actividad 1,5. Cada semana compara la tendencia del peso semanal con las calorías cargadas y mueve la meta hasta 150 kcal. Necesita al menos dos pesos semanales y 10 días con comidas.
+- **Buscar comida**: platos caseros argentinos con su porción típica (`server/foods.json`). Los valores son aproximados y conviene que los revise una nutricionista antes de publicar.
+- **Rutinas**: cuatro listas por objetivo (`server/templates.json`); crear y editar las propias con ejercicios de las fichas o propios; importar la rutina del profe desde foto, PDF o texto (usa OpenAI y el límite diario de IA). Siempre se revisa antes de guardar. Activar una rutina reinicia el plan de 8 semanas y conserva el historial. Quien ya anotaba series sigue con la rutina de 5 días hasta elegir otra; una cuenta nueva empieza sin rutina.
+- **Fichas con video**: si una ficha de `apps/mobile/src/data/guia.ts` tiene `video` (URL de un MP4 propio o con licencia), se muestra arriba de los pasos.
+
 El contenido de las fichas, la guía de cargas, el objetivo y los avances está en `apps/mobile/src/data/guia.ts`. Las fotos y los mapas musculares del PDF no se incluyen.
 
 ## Arranque en la computadora
@@ -106,16 +114,33 @@ Corré npx expo start --lan desde apps/mobile y escaneá el QR con Expo Go compa
 | GET | /api/products/{barcode} | Buscar código |
 | POST | /api/scan | Analizar una foto en base64. Para platos devuelve además `caloriesMin`, `caloriesMax` y `description` |
 | POST | /api/chat | Consultar progreso |
+| POST | /api/profile | Guardar objetivo y datos; calcula la meta |
+| GET | /api/foods?q= | Buscar platos caseros |
+| GET | /api/exercises | Ejercicios de las fichas y propios |
+| GET, POST | /api/routines | Listar (listas por objetivo, propias y activa) o crear |
+| PUT, DELETE | /api/routines/{id} | Editar o borrar una rutina propia |
+| POST | /api/routines/{id}/activate | Activar una rutina; una lista para usar se copia a Mis rutinas |
+| POST | /api/routines/import | Leer una rutina de foto, PDF o texto (`kind`: image, pdf o text; `data`: base64 o texto) |
 
-En server, ejecutá go test -race ./... y go vet ./.... Las pruebas de proveedores externos usan respuestas simuladas. En la raíz, ejecutá npm run typecheck, npm run lint y npm run build. Para el export de la app, corré npx expo export --platform web desde apps/mobile.
+En server, ejecutá go test -race ./... y go vet ./.... Las pruebas de proveedores externos usan respuestas simuladas. En la raíz, ejecutá npm run typecheck, npm run lint, npm run format:check, npm test y npm run build. Para el export de la app, corré npx expo export --platform web desde apps/mobile.
 
 SonarCloud analiza cada PR con análisis automático. La configuración está en .sonarcloud.properties. apps/mobile/src/data/ queda fuera de la detección de duplicados porque es contenido estático del plan, no lógica.
 
 El diario es de un solo usuario y usa un archivo JSON con escritura atómica. Si no fijaste el inicio del plan, la semana se cuenta desde tu primera serie registrada. Cada semana admite un registro; guardar de nuevo lo reemplaza. Este MVP requiere conexión al servidor para guardar cambios. Las cámaras requieren permisos y, en web fuera de localhost, un origen HTTPS.
 
+## UI de la app
+
+- **Estilos:** NativeWind (Tailwind) con `className`. Los colores, radios y fuentes viven en `packages/shared/src/tokens.json` y los comparten la app y el preset de Tailwind. No uses `StyleSheet` ni objetos `style` salvo para valores calculados en tiempo de ejecución.
+- **Componentes base:** `apps/mobile/src/components/ui.tsx` (`T`, `Card`, `Button` con `loading`, `Field` con `error`, `Sheet` arrastrable, `ListItem` animado, `ProgressBar` animada).
+- **Movimiento:** Reanimated 4 y Gesture Handler. Las animaciones responden a acciones (entrar o salir de una lista, abrir una hoja, confirmar) y respetan la preferencia de reducir movimiento del sistema. expo-haptics da la respuesta táctil al tocar, guardar o fallar.
+- **Datos:** TanStack Query en `src/state.tsx`. Las altas y bajas son optimistas y se revierten si el servidor falla.
+- **Formularios:** react-hook-form con los esquemas zod de `@sumo/shared`, que reflejan los límites del servidor.
+- **Listas e imágenes:** FlashList para listas largas, expo-image para las fotos y react-native-keyboard-controller para el teclado.
+- **Formato y pruebas:** `npm run format` (Prettier ordena las clases de Tailwind) y `npm test` (Jest con jest-expo y Testing Library).
+
 ## CI y seguridad
 
-- Cada PR corre la CI (`.github/workflows/ci.yml`). El job de Go corre gofmt, vet y las pruebas con -race. El job de mobile corre typecheck, lint y el export web. El job de web corre astro check y el build. La revisión de dependencias bloquea las que traen vulnerabilidades altas. SonarCloud revisa calidad y duplicación.
+- Cada PR corre la CI (`.github/workflows/ci.yml`). El job de Go corre gofmt, vet y las pruebas con -race. El job de mobile corre typecheck, lint, el chequeo de formato, las pruebas y el export web. El job de web corre astro check y el build. La revisión de dependencias bloquea las que traen vulnerabilidades altas. SonarCloud revisa calidad y duplicación.
 - main está protegida: los cambios entran solo por PR con todos los checks en verde, y no admite force push ni borrado.
 - Las actions están fijadas por SHA y los workflows usan permisos de solo lectura. Dependabot propone actualizaciones semanales. CodeQL y OpenSSF Scorecard corren sobre main.
 - Para reportar vulnerabilidades, seguí [SECURITY.md](SECURITY.md).

@@ -20,12 +20,24 @@ type checkin struct {
 }
 
 func (d diary) clone() diary {
-	return diary{
-		Meals:     append([]meal{}, d.Meals...),
-		Sets:      append([]series{}, d.Sets...),
-		Checkins:  append([]checkin{}, d.Checkins...),
-		PlanStart: d.PlanStart,
+	c := diary{
+		Meals:           append([]meal{}, d.Meals...),
+		Sets:            append([]series{}, d.Sets...),
+		Checkins:        append([]checkin{}, d.Checkins...),
+		PlanStart:       d.PlanStart,
+		ActiveRoutine:   d.ActiveRoutine,
+		CustomExercises: append([]exercise{}, d.CustomExercises...),
 	}
+	for _, rt := range d.Routines {
+		rt.Days = cloneDays(rt.Days)
+		c.Routines = append(c.Routines, rt)
+	}
+	if d.Profile != nil {
+		p := *d.Profile
+		p.History = append([]targetChange{}, d.Profile.History...)
+		c.Profile = &p
+	}
+	return c
 }
 
 // planStart devuelve el inicio guardado o, si no existe, la fecha del primer

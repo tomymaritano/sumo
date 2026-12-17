@@ -44,14 +44,18 @@ export async function savePhoto(sourceUri: string, week: number, pose: Pose): Pr
     return photo;
   }
   const dir = folder();
-  for (const old of listPhotos()) if (old.week === week && old.pose === pose) new File(old.uri).delete();
+  for (const old of listPhotos())
+    if (old.week === week && old.pose === pose) new File(old.uri).delete();
   const target = new File(dir, `sem${week}-${pose}-${takenAt}.jpg`);
   await new File(sourceUri).copy(target);
   return {week, pose, uri: target.uri, takenAt};
 }
 
 export function deletePhoto(photo: Photo) {
-  if (web) { memory.delete(`${photo.week}-${photo.pose}`); return; }
+  if (web) {
+    memory.delete(`${photo.week}-${photo.pose}`);
+    return;
+  }
   const file = new File(photo.uri);
   if (file.exists) file.delete();
 }

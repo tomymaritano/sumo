@@ -1,0 +1,8 @@
+{
+  "singleQuote": true,
+  "bracketSpacing": false,
+  "printWidth": 100,
+  "plugins": ["prettier-plugin-tailwindcss"],
+  "tailwindConfig": "./apps/mobile/tailwind.config.js",
+  "overrides": [{"files": "*.astro", "options": {"parser": "astro"}}]
+}

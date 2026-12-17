@@ -63,17 +63,24 @@ type series struct {
 	Side     string  `json:"side,omitempty"`
 }
 type diary struct {
-	Meals     []meal    `json:"meals"`
-	Sets      []series  `json:"sets"`
-	Checkins  []checkin `json:"checkins,omitempty"`
-	PlanStart string    `json:"planStart,omitempty"`
+	Meals           []meal     `json:"meals"`
+	Sets            []series   `json:"sets"`
+	Checkins        []checkin  `json:"checkins,omitempty"`
+	PlanStart       string     `json:"planStart,omitempty"`
+	Profile         *profile   `json:"profile,omitempty"`
+	Routines        []routine  `json:"routines,omitempty"`
+	ActiveRoutine   string     `json:"activeRoutine,omitempty"`
+	CustomExercises []exercise `json:"customExercises,omitempty"`
 }
 type server struct {
 	store     store
 	auth      *supabaseAuth // nil: local mode with optional APP_TOKEN
 	admin     adminConfig
 	aiLimit   *dailyLimit
-	routine   []day
+	routine   []day // rutina de 5 días original
+	catalog   map[string]exercise
+	templates []routine
+	foods     []food
 	zone      *time.Location
 	client    *http.Client
 	openAIKey string
@@ -85,6 +92,10 @@ type server struct {
 type snapshot struct {
 	Date         string    `json:"date"`
 	Goal         int       `json:"goal"`
+	CalorieGoal  *int      `json:"calorieGoal"`
+	GoalNote     string    `json:"goalNote,omitempty"`
+	Profile      *profile  `json:"profile"`
+	Routine      *routine  `json:"routine"`
 	PlanDay      int       `json:"planDay"`
 	PhotoEnabled bool      `json:"photoEnabled"`
 	AIEnabled    bool      `json:"aiEnabled"`
@@ -119,6 +130,12 @@ func newServerWith(st store) (*server, error) {
 		aiLimit:  newDailyLimit(envInt("AI_DAILY_LIMIT", 40)),
 	}
 	if err := json.Unmarshal(routineJSON, &s.routine); err != nil {
+		return nil, err
+	}
+	if err := s.loadCatalog(); err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(foodsJSON, &s.foods); err != nil {
 		return nil, err
 	}
 	return s, nil
@@ -170,6 +187,7 @@ func (s *server) update(ctx context.Context, fn func(*diary) bool) (bool, error)
 func dayString(t time.Time) string { return t.Format(time.DateOnly) }
 func (s *server) state(w http.ResponseWriter, r *http.Request) {
 	now := s.today()
+	s.adjustTargets(r.Context(), now)
 	data, err := s.get(r.Context())
 	if err != nil {
 		log.Print(err)
@@ -185,10 +203,26 @@ func (s *server) state(w http.ResponseWriter, r *http.Request) {
 	if checkins == nil {
 		checkins = []checkin{}
 	}
-	write(w, 200, snapshot{dayString(now), 160, day, s.openAIKey != "", s.openAIKey != "", data.Meals, data.Sets, start, planWeek(start, now), planWeeks, checkins})
+	snap := snapshot{Date: dayString(now), Goal: 160, PlanDay: day, PhotoEnabled: s.openAIKey != "", AIEnabled: s.openAIKey != "", Meals: data.Meals, Sets: data.Sets, PlanStart: start, Week: planWeek(start, now), PlanWeeks: planWeeks, Checkins: checkins}
+	if snap.Meals == nil {
+		snap.Meals = []meal{}
+	}
+	if snap.Sets == nil {
+		snap.Sets = []series{}
+	}
+	if p := data.Profile; p != nil {
+		snap.Profile, snap.Goal = p, p.Protein
+		cal := p.Calories
+		snap.CalorieGoal = &cal
+		if n := len(p.History); n > 0 {
+			snap.GoalNote = p.History[n-1].Reason
+		}
+	}
+	snap.Routine = s.activeRoutine(data)
+	write(w, 200, snap)
 }
-func (s *server) exercise(dayID int, exID string) *exercise {
-	for _, d := range s.routine {
+func (s *server) exercise(days []day, dayID int, exID string) *exercise {
+	for _, d := range days {
 		if d.ID != dayID {
 			continue
 		}
@@ -217,7 +251,7 @@ func (s *server) addMeal(w http.ResponseWriter, r *http.Request) {
 	if m.Date == "" {
 		m.Date = dayString(s.today())
 	}
-	validSource := m.Source == "manual" || m.Source == "barcode" || m.Source == "label" || m.Source == "plate"
+	validSource := m.Source == "manual" || m.Source == "barcode" || m.Source == "label" || m.Source == "plate" || m.Source == "dish"
 	if !validDate(m.Date, s.today()) || m.Name == "" || len(m.Name) > 240 || m.Amount <= 0 || m.Amount > 10000 || (m.Unit != "g" && m.Unit != "ml" && m.Unit != "porción") || !validSource || !validMacro(m.Calories, 20000) || !validMacro(m.Protein, 2000) || !validMacro(m.Carbs, 2000) || !validMacro(m.Fat, 2000) || (m.Protein == nil && m.Calories == nil && m.Carbs == nil && m.Fat == nil) || (m.Barcode != "" && !barcodeFormat.MatchString(m.Barcode)) {
 		fail(w, 400, "Ingresá nombre, cantidad y al menos un valor nutricional válido.")
 		return
@@ -238,7 +272,17 @@ func (s *server) addSet(w http.ResponseWriter, r *http.Request) {
 	if set.Date == "" {
 		set.Date = dayString(s.today())
 	}
-	e := s.exercise(set.Day, set.Exercise)
+	data, err := s.get(r.Context())
+	if err != nil {
+		log.Print(err)
+		fail(w, 500, "No se pudo leer tu historial.")
+		return
+	}
+	var days []day
+	if rt := s.activeRoutine(data); rt != nil {
+		days = rt.Days
+	}
+	e := s.exercise(days, set.Day, set.Exercise)
 	if e == nil || !validDate(set.Date, s.today()) || set.Load < 0 || set.Load > 1500 || set.Quantity <= 0 || set.Quantity > 10000 || (e.Unit == "reps" && (set.Quantity > 1000 || set.Quantity != float64(int(set.Quantity)))) || (set.Side != "" && set.Side != "izquierda" && set.Side != "derecha" && set.Side != "ambos") {
 		fail(w, 400, "Revisá el ejercicio, la carga y la cantidad de la serie.")
 		return
@@ -294,7 +338,28 @@ func (s *server) remove(w http.ResponseWriter, r *http.Request) {
 func (s *server) routes(token string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) { write(w, 200, map[string]bool{"ok": true}) })
-	mux.HandleFunc("GET /api/routine", func(w http.ResponseWriter, r *http.Request) { write(w, 200, s.routine) })
+	mux.HandleFunc("GET /api/routine", func(w http.ResponseWriter, r *http.Request) {
+		data, err := s.get(r.Context())
+		if err != nil {
+			log.Print(err)
+			fail(w, 500, "No se pudo leer tu historial.")
+			return
+		}
+		days := []day{}
+		if rt := s.activeRoutine(data); rt != nil {
+			days = rt.Days
+		}
+		write(w, 200, days)
+	})
+	mux.HandleFunc("POST /api/profile", s.saveProfile)
+	mux.HandleFunc("GET /api/foods", s.searchFoods)
+	mux.HandleFunc("GET /api/exercises", s.exercises)
+	mux.HandleFunc("GET /api/routines", s.listRoutines)
+	mux.HandleFunc("POST /api/routines", s.createRoutine)
+	mux.HandleFunc("POST /api/routines/import", s.importRoutine)
+	mux.HandleFunc("PUT /api/routines/{id}", s.updateRoutine)
+	mux.HandleFunc("DELETE /api/routines/{id}", s.deleteRoutine)
+	mux.HandleFunc("POST /api/routines/{id}/activate", s.activateRoutine)
 	mux.HandleFunc("GET /api/state", s.state)
 	mux.HandleFunc("POST /api/meals", s.addMeal)
 	mux.HandleFunc("POST /api/sets", s.addSet)
@@ -309,7 +374,7 @@ func (s *server) routes(token string) http.Handler {
 		if origin := r.Header.Get("Origin"); origin != "" {
 			w.Header().Set("Access-Control-Allow-Origin", "*")
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 		}
 		if r.Method == "OPTIONS" {
 			w.WriteHeader(204)
